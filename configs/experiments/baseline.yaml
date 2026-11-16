@@ -1,4 +1,3 @@
-
 experiment:
   name: qwen3-4b-baseline
   seed: 42
@@ -10,24 +9,23 @@ model:
 
 backend:
   name: vllm
+  options:
+    gpu_memory_utilization: 0.85
 
 workload:
   type: fixed_length
-  num_requests: 100
+  num_requests: 10
   concurrency: 1
-  input_length: 1024
-  output_length: 256
+  input_length: 128
+  output_length: 128
 
 optimizations:
   prefix_caching:
     enabled: false
-
   speculative_decoding:
     enabled: false
-
   quantization:
     enabled: false
-
   parallelism:
     tensor_parallel_size: 1
     pipeline_parallel_size: 1
