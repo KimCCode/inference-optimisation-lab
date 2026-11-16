@@ -1,48 +1,77 @@
-import math
 
 from inference_lab.core.config import WorkloadConfig
 from inference_lab.core.types import GenerationRequest
-from transformers import PreTrainedTokenizerBase
 
 
 class FixedLengthWorkload:
-    """Generate a deterministic batch of fixed-length requests."""
+    """Generates requests with a fixed number of input tokens."""
 
-    def __init__(self, tokenizer: PreTrainedTokenizerBase, prompt_seed: str = "The quick brown fox jumps over the lazy dog."):
+    def __init__(
+        self,
+        tokenizer,
+        prompt_seed: str = "The quick brown fox jumps over the lazy dog.",
+    ):
         self.tokenizer = tokenizer
         self.prompt_seed = prompt_seed
 
-    def generate(self, config: WorkloadConfig) -> list[GenerationRequest]:
-        """Generate requests with a fixed number of input tokens."""
-
-        token_ids = self.tokenizer.encode(
-            self.prompt_seed,
-            add_special_tokens=False,
-        )
-
-        if not token_ids:
-            raise ValueError("Prompt seed produced no tokens")
-
-        repetitions = math.ceil(config.input_length / len(token_ids))
-        prompt_token_ids = (token_ids * repetitions)[:config.input_length]
-
-        prompt = self.tokenizer.decode(
-            prompt_token_ids,
-            skip_special_tokens=True,
-            clean_up_tokenization_spaces=False,
-        )
-
-        # Ensure decoding and re-encoding did not change the token count.
-        actual_length = len(
-            self.tokenizer.encode(prompt, add_special_tokens=False)
-        )
-
-        if actual_length != config.input_length:
-            raise ValueError(
-                f"Could not produce an exact input length of "
-                f"{config.input_length} tokens. Got {actual_length}. "
-                "Try a different prompt seed or tokenizer."
+    def _count_tokens(self, text: str) -> int:
+        return len(
+            self.tokenizer.encode(
+                text,
+                add_special_tokens=False,
             )
+        )
+
+    def _build_prompt(self, target_length: int) -> str:
+        """Construct a prompt containing exactly target_length tokens."""
+
+        if target_length <= 0:
+            raise ValueError("target_length must be positive")
+
+        text = self.prompt_seed
+
+        if not text:
+            raise ValueError("prompt_seed cannot be empty")
+
+        # Repeat the seed until we have enough tokens.
+        while self._count_tokens(text) < target_length:
+            text += " " + self.prompt_seed
+
+        # Binary search for a character prefix with the target
+        # number of tokens.
+        low = 0
+        high = len(text)
+
+        while low < high:
+            mid = (low + high) // 2
+
+            if self._count_tokens(text[:mid]) < target_length:
+                low = mid + 1
+            else:
+                high = mid
+
+        # Check nearby character boundaries because tokenisation
+        # can change at whitespace and character boundaries.
+        start = max(0, low - 10)
+        end = min(len(text), low + 10)
+
+        for length in range(start, end + 1):
+            candidate = text[:length]
+
+            if self._count_tokens(candidate) == target_length:
+                return candidate
+
+        raise ValueError(
+            f"Could not construct a prompt with exactly "
+            f"{target_length} tokens."
+        )
+
+    def generate(
+        self,
+        config: WorkloadConfig,
+    ) -> list[GenerationRequest]:
+
+        prompt = self._build_prompt(config.input_length)
 
         return [
             GenerationRequest(
