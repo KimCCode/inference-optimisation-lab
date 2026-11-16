@@ -1,0 +1,107 @@
+
+from types import SimpleNamespace
+
+import pytest
+
+from inference_lab.backends.vllm import VLLMBackend
+from inference_lab.core.config import ExperimentConfig
+from inference_lab.core.types import GenerationRequest
+
+
+@pytest.fixture
+def config():
+    return ExperimentConfig.model_validate({
+        "experiment": {
+            "name": "test-experiment",
+        },
+        "model": {
+            "name": "Qwen/Qwen3-4B",
+        },
+    })
+
+
+def test_generate_before_start_raises_error():
+    backend = VLLMBackend()
+
+    with pytest.raises(RuntimeError):
+        backend.generate([])
+
+
+def test_generate_with_mock_vllm(monkeypatch, config):
+    class MockSamplingParams:
+        def __init__(self, **kwargs):
+            self.kwargs = kwargs
+
+    class MockLLM:
+        def __init__(self, **kwargs):
+            self.kwargs = kwargs
+
+        def generate(self, prompts, sampling_params):
+            return [
+                SimpleNamespace(
+                    prompt_token_ids=[1, 2, 3],
+                    outputs=[
+                        SimpleNamespace(
+                            text="Hello there!",
+                            token_ids=[4, 5],
+                            finish_reason="stop",
+                        )
+                    ],
+                )
+                for _ in prompts
+            ]
+
+    mock_vllm = SimpleNamespace(
+        LLM=MockLLM,
+        SamplingParams=MockSamplingParams,
+    )
+
+    monkeypatch.setitem(__import__("sys").modules, "vllm", mock_vllm)
+
+    backend = VLLMBackend()
+    backend.start(config)
+
+    requests = [
+        GenerationRequest(
+            request_id="request-1",
+            prompt="Hello",
+        ),
+        GenerationRequest(
+            request_id="request-2",
+            prompt="How are you?",
+        ),
+    ]
+
+    responses = backend.generate(requests)
+
+    assert len(responses) == 2
+    assert responses[0].request_id == "request-1"
+    assert responses[0].generated_text == "Hello there!"
+    assert responses[0].prompt_tokens == 3
+    assert responses[0].completion_tokens == 2
+
+    metrics = backend.get_metrics()
+
+    assert metrics["request_count"] == 2
+    assert metrics["prompt_tokens"] == 6
+    assert metrics["completion_tokens"] == 4
+
+    backend.shutdown()
+
+    with pytest.raises(RuntimeError):
+        backend.generate(requests)
+
+
+def test_backend_cannot_be_started_twice(monkeypatch, config):
+    mock_vllm = SimpleNamespace(
+        LLM=lambda **kwargs: object(),
+        SamplingParams=lambda **kwargs: object(),
+    )
+
+    monkeypatch.setitem(__import__("sys").modules, "vllm", mock_vllm)
+
+    backend = VLLMBackend()
+    backend.start(config)
+
+    with pytest.raises(RuntimeError):
+        backend.start(config)

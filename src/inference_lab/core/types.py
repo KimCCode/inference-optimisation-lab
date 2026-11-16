@@ -23,3 +23,13 @@ class GenerationResponse:
     prompt_tokens: int
     completion_tokens: int
     finish_reason: str
+
+
+@dataclass
+class ExperimentResult:
+    """The results produced by a single experiment run."""
+
+    experiment_name: str
+    responses: list[GenerationResponse]
+    metrics: dict[str, object]
+    duration_seconds: float
