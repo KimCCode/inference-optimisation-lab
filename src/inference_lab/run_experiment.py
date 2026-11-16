@@ -4,9 +4,7 @@ from pathlib import Path
 from inference_lab.backends.vllm import VLLMBackend
 from inference_lab.core.config import load_config
 from inference_lab.core.experiment import ExperimentRunner
-from inference_lab.models.tokenizer import load_tokenizer
-from inference_lab.workloads.fixed_length import FixedLengthWorkload
-
+from inference_lab.workloads.fixed_prompt import FixedPromptWorkload
 
 def run_experiment(config_path: Path):
     config = load_config(config_path)
@@ -16,8 +14,7 @@ def run_experiment(config_path: Path):
             f"Unsupported backend: {config.backend.name}"
         )
 
-    tokenizer = load_tokenizer(config.model.name)
-    workload_generator = FixedLengthWorkload(tokenizer)
+    workload_generator = FixedPromptWorkload()
 
     backend = VLLMBackend()
     runner = ExperimentRunner()

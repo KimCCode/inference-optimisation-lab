@@ -32,18 +32,16 @@ class BackendConfig(ConfigBase):
 
 
 class WorkloadConfig(ConfigBase):
-    type: Literal["fixed_length"] = "fixed_length"
+    type: Literal["fixed_prompt"] = "fixed_prompt"
     num_requests: int = Field(default=100, gt=0)
     concurrency: int = Field(default=1, gt=0)
-    input_length: int = Field(default=1024, gt=0)
+    prompt: str = Field(min_length=1)
     output_length: int = Field(default=256, gt=0)
 
     @model_validator(mode="after")
     def validate_concurrency(self):
         if self.concurrency > self.num_requests:
-            raise ValueError(
-                "concurrency cannot exceed num_requests"
-            )
+            raise ValueError("concurrency cannot exceed num_requests")
         return self
 
 

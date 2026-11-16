@@ -67,6 +67,10 @@ def config():
         "model": {
             "name": "Qwen/Qwen3-4B",
         },
+        "workload": {
+            "type": "fixed_prompt",
+            "prompt": "Explain speculative decoding.",
+        },
     })
 
 

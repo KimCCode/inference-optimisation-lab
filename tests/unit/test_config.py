@@ -20,6 +20,10 @@ def valid_config():
             "dtype": "bfloat16",
             "max_model_len": 4096,
         },
+        "workload": {
+            "type": "fixed_prompt",
+            "prompt": "Explain speculative decoding.",
+        },
     }
 
 
@@ -77,6 +81,10 @@ experiment:
 
 model:
   name: Qwen/Qwen3-4B
+
+workload:
+  type: fixed_prompt
+  prompt: "Explain speculative decoding."
 """
     )
 
