@@ -21,6 +21,7 @@ dev = [
     "ruff>=0.6",
     "matplotlib>=3.8",
     "pandas>=2.0",
+    "transformers",
 ]
 
 [tool.setuptools.packages.find]

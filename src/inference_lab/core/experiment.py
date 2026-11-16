@@ -2,37 +2,33 @@ import time
 
 from inference_lab.backends.base import InferenceBackend
 from inference_lab.core.config import ExperimentConfig
-from inference_lab.core.types import (
-    ExperimentResult,
-    GenerationRequest,
-)
+from inference_lab.core.types import ExperimentResult
+from inference_lab.workloads.base import WorkloadGenerator
 
 
 class ExperimentRunner:
-    """Runs an experiment using a selected inference backend."""
+    """Runs an experiment using a workload generator and backend."""
 
     def run(
         self,
         config: ExperimentConfig,
         backend: InferenceBackend,
-        requests: list[GenerationRequest],
+        workload_generator: WorkloadGenerator,
     ) -> ExperimentResult:
-        """Execute an experiment and return its results."""
+        """Generate a workload and execute the experiment."""
+
+        # Generate requests before starting the backend.
+        requests = workload_generator.generate(config.workload)
 
         start_time = time.perf_counter()
 
-        # Initialise the backend.
         backend.start(config)
 
         try:
-            # Run inference.
             responses = backend.generate(requests)
-
-            # Collect metrics before shutting down the backend.
             metrics = backend.get_metrics()
 
         finally:
-            # Ensure resources are released, even if inference fails.
             backend.shutdown()
 
         duration = time.perf_counter() - start_time

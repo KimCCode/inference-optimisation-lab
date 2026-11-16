@@ -8,6 +8,19 @@ from inference_lab.core.types import (
     GenerationResponse,
 )
 
+class FakeWorkloadGenerator:
+    def __init__(self):
+        self.generate_called = False
+
+    def generate(self, config):
+        self.generate_called = True
+
+        return [
+            GenerationRequest(
+                request_id="request-1",
+                prompt="Hello",
+            )
+        ]
 
 class FakeBackend(InferenceBackend):
     """A lightweight backend for testing the experiment runner."""
@@ -59,17 +72,12 @@ def config():
 
 def test_run_experiment(config):
     backend = FakeBackend()
+    workload = FakeWorkloadGenerator()
     runner = ExperimentRunner()
 
-    requests = [
-        GenerationRequest(
-            request_id="request-1",
-            prompt="Hello",
-        )
-    ]
+    result = runner.run(config, backend, workload)
 
-    result = runner.run(config, backend, requests)
-
+    assert workload.generate_called
     assert backend.started
     assert backend.shutdown_called
 
@@ -82,17 +90,33 @@ def test_run_experiment(config):
 
 def test_backend_shutdown_when_generation_fails(config):
     backend = FakeBackend(should_fail=True)
+    workload = FakeWorkloadGenerator()
     runner = ExperimentRunner()
 
-    requests = [
-        GenerationRequest(
-            request_id="request-1",
-            prompt="Hello",
-        )
-    ]
+    with pytest.raises(
+        RuntimeError,
+        match="Simulated generation failure",
+    ):
+        runner.run(config, backend, workload)
 
-    with pytest.raises(RuntimeError, match="Simulated generation failure"):
-        runner.run(config, backend, requests)
-
+    assert workload.generate_called
     assert backend.started
     assert backend.shutdown_called
+
+
+def test_backend_not_started_when_workload_generation_fails(config):
+    class FailingWorkloadGenerator:
+        def generate(self, config):
+            raise ValueError("Workload generation failed")
+
+    backend = FakeBackend()
+    runner = ExperimentRunner()
+
+    with pytest.raises(
+        ValueError,
+        match="Workload generation failed",
+    ):
+        runner.run(config, backend, FailingWorkloadGenerator())
+
+    assert not backend.started
+    assert not backend.shutdown_called
