@@ -1,14 +1,24 @@
-# Virtual environment
+# Virtual environments
 .venv/
 
-# Python
+# Python bytecode
 __pycache__/
 *.py[cod]
-.pytest_cache/
 
-# Experiment outputs
-results/
-*.log
+# Packaging
+*.egg-info/
+dist/
+build/
+
+# Testing
+.pytest_cache/
+.coverage
+htmlcov/
 
 # Environment variables
 .env
+
+# Experiment outputs
+results/
+
+PROGRESS.md
