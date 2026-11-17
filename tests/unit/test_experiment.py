@@ -71,6 +71,10 @@ def config():
             "type": "fixed_prompt",
             "prompt": "Explain speculative decoding.",
         },
+        "benchmark": {
+            "warmup_requests": 0,
+            "repetitions": 1,
+        },
     })
 
 
@@ -86,9 +90,14 @@ def test_run_experiment(config):
     assert backend.shutdown_called
 
     assert result.experiment_name == "test-experiment"
-    assert len(result.responses) == 1
-    assert result.responses[0].generated_text == "Test response"
-    assert result.metrics["request_count"] == 1
+
+    assert len(result.repetitions) == 1
+
+    repetition = result.repetitions[0]
+    assert len(repetition.responses) == 1
+    assert repetition.responses[0].generated_text == "Test response"
+
+    assert result.metrics["request_count"]["mean"] == 1
     assert result.duration_seconds >= 0
 
 
@@ -124,3 +133,20 @@ def test_backend_not_started_when_workload_generation_fails(config):
 
     assert not backend.started
     assert not backend.shutdown_called
+
+
+def test_aggregate_metrics():
+    metrics = [
+        {"output_tokens_per_second": 950.0},
+        {"output_tokens_per_second": 1000.0},
+        {"output_tokens_per_second": 980.0},
+    ]
+
+    result = ExperimentRunner._aggregate_metrics(metrics)
+
+    assert result["output_tokens_per_second"]["mean"] == pytest.approx(
+        976.6666667
+    )
+    assert result["output_tokens_per_second"]["median"] == 980.0
+    assert result["output_tokens_per_second"]["min"] == 950.0
+    assert result["output_tokens_per_second"]["max"] == 1000.0

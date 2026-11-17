@@ -26,10 +26,15 @@ class GenerationResponse:
 
 
 @dataclass
-class ExperimentResult:
-    """The results produced by a single experiment run."""
-
-    experiment_name: str
+class RepetitionResult:
+    repetition: int
     responses: list[GenerationResponse]
     metrics: dict[str, object]
+
+
+@dataclass
+class ExperimentResult:
+    experiment_name: str
+    repetitions: list[RepetitionResult]
+    metrics: dict[str, dict[str, float]]
     duration_seconds: float
