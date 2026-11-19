@@ -1,7 +1,9 @@
 
 import statistics
 import time
+import uuid
 
+from inference_lab.storage.base import ResultStorage
 from inference_lab.backends.base import InferenceBackend
 from inference_lab.core.config import ExperimentConfig, WorkloadConfig
 from inference_lab.core.types import (
@@ -12,71 +14,95 @@ from inference_lab.workloads.base import WorkloadGenerator
 
 
 class ExperimentRunner:
-    def run(
-        self,
-        config: ExperimentConfig,
-        backend: InferenceBackend,
-        workload_generator: WorkloadGenerator,
-    ) -> ExperimentResult:
-        # Generate the measured workload before starting the backend.
+    def __init__(self, storage: ResultStorage | None = None):
+        self.storage = storage
+
+
+    def run(self, config, backend, workload_generator):
         requests = workload_generator.generate(config.workload)
 
-        # Generate a separate workload for warm-up.
         warmup_count = config.benchmark.warmup_requests
         warmup_requests = []
 
         if warmup_count > 0:
-            warmup_config = WorkloadConfig.model_validate(
-                {
-                    **config.workload.model_dump(),
-                    "num_requests": warmup_count,
-                    "concurrency": min(
-                        config.workload.concurrency,
-                        warmup_count,
-                    ),
-                }
-            )
+            warmup_config = WorkloadConfig.model_validate({
+                **config.workload.model_dump(),
+                "num_requests": warmup_count,
+                "concurrency": min(config.workload.concurrency, warmup_count),
+            })
             warmup_requests = workload_generator.generate(warmup_config)
 
-        repetition_results = []
+        experiment_id = str(uuid.uuid4())
 
+        if self.storage is not None:
+            self.storage.create_experiment(
+                experiment_id=experiment_id,
+                config=config,
+                environment={},
+            )
+
+        repetition_results = []
         start_time = time.perf_counter()
 
-        backend.start(config)
-
         try:
-            # Warm-up: execute requests but discard their results.
-            if warmup_requests:
-                backend.generate(warmup_requests)
+            try:
+                backend.start(config)
 
-            # Measured repetitions.
-            for repetition in range(config.benchmark.repetitions):
-                responses = backend.generate(requests)
-                metrics = backend.get_metrics()
+                if warmup_requests:
+                    backend.generate(warmup_requests)
 
-                repetition_results.append(
-                    RepetitionResult(
+                for repetition in range(config.benchmark.repetitions):
+                    responses = backend.generate(requests)
+                    metrics = backend.get_metrics()
+
+                    repetition_result = RepetitionResult(
                         repetition=repetition + 1,
                         responses=responses,
                         metrics=metrics,
                     )
+
+                    repetition_results.append(repetition_result)
+
+                    if self.storage is not None:
+                        self.storage.save_repetition(
+                            experiment_id,
+                            repetition_result,
+                        )
+
+            finally:
+                # Also attempt cleanup if backend startup fails partway through.
+                backend.shutdown()
+
+            duration = time.perf_counter() - start_time
+
+            aggregate_metrics = self._aggregate_metrics(
+                [result.metrics for result in repetition_results]
+            )
+
+            experiment_result = ExperimentResult(
+                experiment_name=config.experiment.name,
+                repetitions=repetition_results,
+                metrics=aggregate_metrics,
+                duration_seconds=duration,
+            )
+
+            if self.storage is not None:
+                self.storage.complete_experiment(
+                    experiment_id,
+                    experiment_result,
                 )
 
-        finally:
-            backend.shutdown()
+            return experiment_result
 
-        duration = time.perf_counter() - start_time
+        except Exception as exc:
+            if self.storage is not None:
+                self.storage.fail_experiment(
+                    experiment_id,
+                    str(exc),
+                )
 
-        aggregate_metrics = self._aggregate_metrics(
-            [result.metrics for result in repetition_results]
-        )
+            raise
 
-        return ExperimentResult(
-            experiment_name=config.experiment.name,
-            repetitions=repetition_results,
-            metrics=aggregate_metrics,
-            duration_seconds=duration,
-        )
 
     @staticmethod
     def _aggregate_metrics(

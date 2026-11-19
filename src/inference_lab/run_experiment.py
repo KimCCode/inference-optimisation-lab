@@ -5,6 +5,7 @@ from inference_lab.backends.vllm import VLLMBackend
 from inference_lab.core.config import load_config
 from inference_lab.core.experiment import ExperimentRunner
 from inference_lab.workloads.fixed_prompt import FixedPromptWorkload
+from inference_lab.storage.json_storage import JSONStorage
 
 def run_experiment(config_path: Path):
     config = load_config(config_path)
@@ -17,7 +18,8 @@ def run_experiment(config_path: Path):
     workload_generator = FixedPromptWorkload()
 
     backend = VLLMBackend()
-    runner = ExperimentRunner()
+    storage = JSONStorage(results_dir="results")
+    runner = ExperimentRunner(storage=storage)
 
     return runner.run(
         config=config,
