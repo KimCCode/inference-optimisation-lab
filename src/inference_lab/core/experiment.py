@@ -11,6 +11,7 @@ from inference_lab.core.types import (
     RepetitionResult,
 )
 from inference_lab.workloads.base import WorkloadGenerator
+from inference_lab.environment import EnvironmentCollector
 
 
 class ExperimentRunner:
@@ -35,10 +36,11 @@ class ExperimentRunner:
         experiment_id = str(uuid.uuid4())
 
         if self.storage is not None:
+            environment = EnvironmentCollector().collect()
             self.storage.create_experiment(
                 experiment_id=experiment_id,
                 config=config,
-                environment={},
+                environment=environment,
             )
 
         repetition_results = []
