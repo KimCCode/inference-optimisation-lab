@@ -2,6 +2,74 @@
 
 A configurable framework for benchmarking LLM inference optimizations using backends such as vLLM.
 
+## Project Structure
+
+```text
+inference-optimization-lab/
+│
+├── configs/
+│   └── experiments/
+│       ├── baseline.yaml                  # Defines the baseline experiment configuration.
+│       └── prefix_caching.yaml            # Defines an experiment with prefix caching enabled.
+│
+├── results/
+│   └── <experiment-id>/
+│       ├── experiment.json                # Stores experiment metadata, configuration, environment and aggregate metrics.
+│       └── repetitions/                   # Stores metrics for each individual repetition.
+│
+├── scripts/
+│   └── compare_experiments.py             # Compares two experiments and displays their metrics and percentage changes.
+│
+├── src/
+│   └── inference_lab/
+│       ├── __init__.py                    # Marks inference_lab as a Python package.
+│       ├── run_experiment.py              # Provides the CLI entry point for loading and running experiments.
+│       │
+│       ├── backends/
+│       │   ├── __init__.py                # Marks the backends module as a Python package.
+│       │   ├── base.py                    # Defines the abstract interface for inference backends.
+│       │   └── vllm.py                    # Implements inference using the vLLM engine.
+│       │
+│       ├── core/
+│       │   ├── __init__.py                # Marks the core module as a Python package.
+│       │   ├── config.py                  # Defines and validates experiment configuration models.
+│       │   ├── experiment.py              # Implements experiment execution, warm-ups, repetitions and metric aggregation.
+│       │   └── types.py                   # Defines shared data structures for requests, responses and experiment results.
+│       │
+│       ├── environment/
+│       │   ├── __init__.py                # Exposes the environment collector.
+│       │   └── collector.py               # Collects hardware, Python, CUDA and package version information.
+│       │
+│       ├── metrics/
+│       │   └── collector.py               # Calculates batch-level inference metrics such as throughput and generation time.
+│       │
+│       ├── storage/
+│       │   ├── base.py                    # Defines the abstract interface for result storage implementations.
+│       │   └── json_storage.py            # Persists experiment results and metadata as JSON files.
+│       │
+│       └── workloads/
+│           ├── base.py                    # Defines the protocol for workload generators.
+│           └── fixed_prompt.py            # Generates requests using a fixed prompt and output length.
+│
+├── tests/
+│   ├── unit/
+│   │   ├── backends/
+│   │   │   └── test_vllm.py               # Tests vLLM backend behaviour using mocked components.
+│   │   ├── environment/
+│   │   │   └── test_collector.py          # Tests environment metadata collection.
+│   │   └── storage/
+│   │       └── test_json_storage.py       # Tests JSON result storage operations.
+│   │
+│   └── integration/
+│       └── test_experiment_storage.py     # Tests experiment execution and storage working together.
+│
+├── .gitignore                             # Specifies files and directories excluded from Git.
+├── DESIGN.md                              # Documents architectural decisions and implementation assumptions.
+├── PLAN.md                                # Outlines development phases and implementation milestones.
+├── README.md                              # Documents the project, setup and commonly used commands.
+└── pyproject.toml                         # Defines project metadata, dependencies and development tooling.
+```
+
 ## Project Setup
 
 ### Local development (macOS)
