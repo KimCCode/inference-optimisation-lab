@@ -39,6 +39,9 @@ class VLLMBackend(InferenceBackend):
             "pipeline_parallel_size": (
                 config.optimizations.parallelism.pipeline_parallel_size
             ),
+            "enable_prefix_caching": (
+                config.optimizations.prefix_caching.enabled
+            ),
         }
 
         # Allow additional vLLM-specific engine settings.

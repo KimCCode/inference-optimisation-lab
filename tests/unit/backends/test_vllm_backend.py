@@ -2,10 +2,17 @@
 from types import SimpleNamespace
 
 import pytest
-
+import sys
 from inference_lab.backends.vllm import VLLMBackend
 from inference_lab.core.config import ExperimentConfig
 from inference_lab.core.types import GenerationRequest
+from inference_lab.core.config import (
+    ExperimentMetadata,
+    ModelConfig,
+    OptimizationConfig,
+    PrefixCachingConfig,
+    WorkloadConfig,
+)
 
 
 @pytest.fixture
@@ -109,3 +116,36 @@ def test_backend_cannot_be_started_twice(monkeypatch, config):
 
     with pytest.raises(RuntimeError):
         backend.start(config)
+
+
+@pytest.mark.parametrize("enabled", [True, False])
+def test_prefix_caching_configuration_is_passed_to_vllm(
+    monkeypatch, enabled
+):
+    captured_kwargs = {}
+
+    class FakeLLM:
+        def __init__(self, **kwargs):
+            captured_kwargs.update(kwargs)
+
+    fake_vllm = SimpleNamespace(
+        LLM=FakeLLM,
+        SamplingParams=object,
+    )
+    monkeypatch.setitem(sys.modules, "vllm", fake_vllm)
+
+    config = ExperimentConfig(
+        experiment=ExperimentMetadata(name="prefix-caching-test"),
+        model=ModelConfig(name="Qwen/Qwen3-4B"),
+        workload=WorkloadConfig(prompt="Hello"),
+        optimizations=OptimizationConfig(
+            prefix_caching=PrefixCachingConfig(enabled=enabled)
+        ),
+    )
+
+    backend = VLLMBackend()
+    backend.start(config)
+
+    assert captured_kwargs["enable_prefix_caching"] is enabled
+
+    backend.shutdown()
