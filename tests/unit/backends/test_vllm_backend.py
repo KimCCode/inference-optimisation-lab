@@ -62,6 +62,9 @@ def test_generate_with_mock_vllm(monkeypatch, config):
                 for _ in prompts
             ]
 
+        def get_metrics(self):
+            return []
+
     mock_vllm = SimpleNamespace(
         LLM=MockLLM,
         SamplingParams=MockSamplingParams,

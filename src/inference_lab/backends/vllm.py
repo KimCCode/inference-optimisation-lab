@@ -42,6 +42,7 @@ class VLLMBackend(InferenceBackend):
             "enable_prefix_caching": (
                 config.optimizations.prefix_caching.enabled
             ),
+            "disable_log_stats": False,
         }
 
         # Allow additional vLLM-specific engine settings.
@@ -94,6 +95,8 @@ class VLLMBackend(InferenceBackend):
             sampling_params,
         )
 
+        self._print_prefix_cache_metrics()
+
         generation_time = time.perf_counter() - start_time
 
         responses = []
@@ -144,3 +147,22 @@ class VLLMBackend(InferenceBackend):
         self._llm = None
         self._sampling_params_cls = None
         self._metrics = {}
+
+    def _print_prefix_cache_metrics(self) -> None:
+        """Print vLLM prefix-cache metrics for debugging."""
+
+        metrics = self._llm.get_metrics()
+
+        relevant_metrics = {
+            "vllm:prefix_cache_hits",
+            "vllm:prefix_cache_queries",
+            "vllm:prompt_tokens_cached",
+        }
+
+        print("\n--- vLLM Prefix Cache Metrics ---")
+
+        for metric in metrics:
+            if metric.name in relevant_metrics:
+                print(f"{metric.name}: {metric.value}")
+
+        print("---------------------------------\n")
