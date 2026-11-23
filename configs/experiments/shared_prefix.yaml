@@ -1,19 +1,43 @@
+experiment:
+  name: prefix-caching-shared-prefix
+  seed: 42
+
+model:
+  name: Qwen/Qwen3-4B
+  dtype: bfloat16
+  max_model_len: 4096
+
+backend:
+  name: vllm
+
 workload:
   type: shared_prefix
   num_requests: 10
   concurrency: 1
-  shared_prefix: >
-    You are an expert technical assistant. Explain the following topic
-    clearly and provide detailed examples.
+  shared_prefix: |
+    You are an expert technical assistant.
+    Provide detailed, accurate explanations of the following
+    topics in machine learning and large language model inference.
+    Structure your response clearly and include relevant examples.
+
   unique_suffixes:
-    - "Explain speculative decoding."
-    - "Explain prefix caching."
-    - "Explain quantisation."
-    - "Explain continuous batching."
-    - "Explain tensor parallelism."
-    - "Explain pipeline parallelism."
-    - "Explain KV caching."
-    - "Explain paged attention."
-    - "Explain prefill and decode."
-    - "Explain model quantisation."
+    - Explain speculative decoding.
+    - Explain prefix caching.
+    - Explain KV cache management.
+    - Explain continuous batching.
+    - Explain quantisation.
+    - Explain tensor parallelism.
+    - Explain pipeline parallelism.
+    - Explain prefill and decode disaggregation.
+    - Explain attention mechanisms.
+    - Explain transformer inference optimisation.
+
   output_length: 128
+
+optimizations:
+  prefix_caching:
+    enabled: true
+
+benchmark:
+  warmup_requests: 5
+  repetitions: 3
