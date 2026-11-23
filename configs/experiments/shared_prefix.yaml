@@ -15,10 +15,23 @@ workload:
   num_requests: 10
   concurrency: 1
   shared_prefix: |
-    You are an expert technical assistant.
-    Provide detailed, accurate explanations of the following
-    topics in machine learning and large language model inference.
-    Structure your response clearly and include relevant examples.
+    You are an expert technical assistant specialising in
+    machine learning, deep learning, and large language model
+    inference systems.
+
+    Your task is to provide detailed, technically accurate
+    explanations. Structure each response with an introduction,
+    a discussion of the underlying mechanisms, relevant examples,
+    and practical considerations.
+
+    When discussing algorithms, explain their computational
+    complexity, memory requirements, and performance trade-offs.
+    Distinguish between theoretical improvements and practical
+    implementation details.
+
+    Focus particularly on transformer architectures, attention
+    mechanisms, autoregressive generation, KV cache management,
+    inference serving systems, and GPU optimisation.
 
   unique_suffixes:
     - Explain speculative decoding.
