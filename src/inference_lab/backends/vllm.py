@@ -157,12 +157,18 @@ class VLLMBackend(InferenceBackend):
             "vllm:prefix_cache_hits",
             "vllm:prefix_cache_queries",
             "vllm:prompt_tokens_cached",
+            "vllm:cache_config_info",
         }
 
-        print("\n--- vLLM Prefix Cache Metrics ---")
+        print("\n--- vLLM Cache Metrics ---")
 
         for metric in metrics:
-            if metric.name in relevant_metrics:
-                print(f"{metric.name}: {metric.value}")
+            if metric.name not in relevant_metrics:
+                continue
 
-        print("---------------------------------\n")
+            print(f"\n{metric.name}: {metric.value}")
+
+            if metric.name == "vllm:cache_config_info":
+                print(f"Labels: {metric.labels}")
+
+        print("--------------------------\n")
