@@ -26,12 +26,21 @@ class ExperimentRunner:
         warmup_requests = []
 
         if warmup_count > 0:
-            warmup_config = WorkloadConfig.model_validate({
-                **config.workload.model_dump(),
-                "num_requests": warmup_count,
-                "concurrency": min(config.workload.concurrency, warmup_count),
-            })
-            warmup_requests = workload_generator.generate(warmup_config)
+            warmup_data = config.workload.model_dump()
+
+            warmup_data["num_requests"] = warmup_count
+            warmup_data["concurrency"] = min(
+                config.workload.concurrency,
+                warmup_count,
+            )
+
+            if config.workload.type == "shared_prefix":
+                warmup_data["unique_suffixes"] = (
+                    config.workload.unique_suffixes[:warmup_count]
+                )
+
+            warmup_config = WorkloadConfig.model_validate(warmup_data)
+            warmup_requests = workload_generator.generate(warmup_config)        
 
         experiment_id = str(uuid.uuid4())
 
