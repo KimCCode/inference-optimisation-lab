@@ -31,18 +31,40 @@ class BackendConfig(ConfigBase):
     options: dict[str, Any] = Field(default_factory=dict)
 
 
+
 class WorkloadConfig(ConfigBase):
-    type: Literal["fixed_prompt"] = "fixed_prompt"
+    type: Literal["fixed_prompt", "shared_prefix"] = "fixed_prompt"
     num_requests: int = Field(default=100, gt=0)
     concurrency: int = Field(default=1, gt=0)
-    prompt: str = Field(min_length=1)
+    prompt: str | None = None
+    shared_prefix: str | None = None
+    unique_suffixes: list[str] = Field(default_factory=list)
     output_length: int = Field(default=256, gt=0)
 
     @model_validator(mode="after")
-    def validate_concurrency(self):
+    def validate_workload(self):
         if self.concurrency > self.num_requests:
             raise ValueError("concurrency cannot exceed num_requests")
+
+        if self.type == "fixed_prompt" and not self.prompt:
+            raise ValueError("prompt is required for fixed_prompt workload")
+
+        if self.type == "shared_prefix":
+            if not self.shared_prefix:
+                raise ValueError(
+                    "shared_prefix is required for shared_prefix workload"
+                )
+
+            if len(self.unique_suffixes) != self.num_requests:
+                raise ValueError(
+                    "unique_suffixes must contain exactly num_requests entries"
+                )
+
+            if any(not suffix for suffix in self.unique_suffixes):
+                raise ValueError("unique_suffixes cannot contain empty strings")
+
         return self
+
 
 
 class PrefixCachingConfig(ConfigBase):

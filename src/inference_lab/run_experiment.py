@@ -4,7 +4,7 @@ from pathlib import Path
 from inference_lab.backends.vllm import VLLMBackend
 from inference_lab.core.config import load_config
 from inference_lab.core.experiment import ExperimentRunner
-from inference_lab.workloads.fixed_prompt import FixedPromptWorkload
+from inference_lab.workloads.factory import create_workload
 from inference_lab.storage.json_storage import JSONStorage
 
 def run_experiment(config_path: Path):
@@ -15,7 +15,7 @@ def run_experiment(config_path: Path):
             f"Unsupported backend: {config.backend.name}"
         )
 
-    workload_generator = FixedPromptWorkload()
+    workload_generator = create_workload(config.workload)
 
     backend = VLLMBackend()
     storage = JSONStorage(results_dir="results")

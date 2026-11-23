@@ -1,0 +1,19 @@
+workload:
+  type: shared_prefix
+  num_requests: 10
+  concurrency: 1
+  shared_prefix: >
+    You are an expert technical assistant. Explain the following topic
+    clearly and provide detailed examples.
+  unique_suffixes:
+    - "Explain speculative decoding."
+    - "Explain prefix caching."
+    - "Explain quantisation."
+    - "Explain continuous batching."
+    - "Explain tensor parallelism."
+    - "Explain pipeline parallelism."
+    - "Explain KV caching."
+    - "Explain paged attention."
+    - "Explain prefill and decode."
+    - "Explain model quantisation."
+  output_length: 128
