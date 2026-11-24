@@ -1,0 +1,35 @@
+
+experiment:
+  name: speculative-decoding-qwen3
+  seed: 42
+
+model:
+  name: Qwen/Qwen3-4B
+  dtype: bfloat16
+  max_model_len: 4096
+
+backend:
+  name: vllm
+
+workload:
+  type: fixed_prompt
+  num_requests: 10
+  concurrency: 1
+  prompt: |
+    Explain how speculative decoding works in large language
+    model inference. Discuss the draft model, target model,
+    verification process, and performance trade-offs.
+  output_length: 256
+
+optimizations:
+  prefix_caching:
+    enabled: false
+
+  speculative_decoding:
+    enabled: true
+    draft_model: Qwen/Qwen3-0.6B
+    num_speculative_tokens: 5
+
+benchmark:
+  warmup_requests: 5
+  repetitions: 3

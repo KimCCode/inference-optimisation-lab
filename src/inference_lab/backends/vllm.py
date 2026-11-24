@@ -45,8 +45,19 @@ class VLLMBackend(InferenceBackend):
             "disable_log_stats": False,
         }
 
+        speculative_config = config.optimizations.speculative_decoding
+
+        if speculative_config.enabled:
+            engine_kwargs["speculative_config"] = {
+                "method": "draft_model",
+                "model": speculative_config.draft_model,
+                "num_speculative_tokens": (
+                    speculative_config.num_speculative_tokens
+                ),
+            }
+
         # Allow additional vLLM-specific engine settings.
-        reserved_keys = set(engine_kwargs)
+        reserved_keys = set(engine_kwargs) | {"speculative_config"}
         conflicting_keys = reserved_keys.intersection(
             config.backend.options
         )
@@ -95,7 +106,7 @@ class VLLMBackend(InferenceBackend):
             sampling_params,
         )
 
-        self._print_prefix_cache_metrics()
+        # self._print_prefix_cache_metrics()
 
         generation_time = time.perf_counter() - start_time
 

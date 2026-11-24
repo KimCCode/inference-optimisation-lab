@@ -11,6 +11,7 @@ from inference_lab.core.config import (
     ModelConfig,
     OptimizationConfig,
     PrefixCachingConfig,
+    SpeculativeDecodingConfig,
     WorkloadConfig,
 )
 
@@ -150,5 +151,49 @@ def test_prefix_caching_configuration_is_passed_to_vllm(
     backend.start(config)
 
     assert captured_kwargs["enable_prefix_caching"] is enabled
+
+    backend.shutdown()
+
+
+@pytest.mark.parametrize("enabled", [True, False])
+def test_speculative_decoding_configuration_is_passed_to_vllm(
+    monkeypatch, enabled
+):
+    captured_kwargs = {}
+
+    class FakeLLM:
+        def __init__(self, **kwargs):
+            captured_kwargs.update(kwargs)
+
+    fake_vllm = SimpleNamespace(
+        LLM=FakeLLM,
+        SamplingParams=object,
+    )
+    monkeypatch.setitem(sys.modules, "vllm", fake_vllm)
+
+    config = ExperimentConfig(
+        experiment=ExperimentMetadata(name="speculative-decoding-test"),
+        model=ModelConfig(name="Qwen/Qwen3-4B"),
+        workload=WorkloadConfig(prompt="Hello"),
+        optimizations=OptimizationConfig(
+            speculative_decoding=SpeculativeDecodingConfig(
+                enabled=enabled,
+                draft_model="Qwen/Qwen3-0.6B" if enabled else None,
+                num_speculative_tokens=5,
+            )
+        ),
+    )
+
+    backend = VLLMBackend()
+    backend.start(config)
+
+    if enabled:
+        assert captured_kwargs["speculative_config"] == {
+            "method": "draft_model",
+            "model": "Qwen/Qwen3-0.6B",
+            "num_speculative_tokens": 5,
+        }
+    else:
+        assert "speculative_config" not in captured_kwargs
 
     backend.shutdown()
