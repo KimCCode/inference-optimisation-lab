@@ -1,0 +1,28 @@
+experiment:
+  name: ngram-speculative-decoding
+
+model:
+  name: Qwen/Qwen3-4B
+  dtype: bfloat16
+  max_model_len: 4096
+
+backend:
+  name: vllm
+
+optimizations:
+  speculative_decoding:
+    enabled: true
+    method: ngram
+    num_speculative_tokens: 4
+    prompt_lookup_min: 2
+    prompt_lookup_max: 5
+
+workload:
+  type: fixed_prompt
+  num_requests: 10
+  concurrency: 1
+  max_new_tokens: 256
+
+benchmark:
+  warmup_requests: 5
+  repetitions: 3

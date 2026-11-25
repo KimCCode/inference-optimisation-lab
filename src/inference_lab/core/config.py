@@ -73,15 +73,29 @@ class PrefixCachingConfig(ConfigBase):
 
 class SpeculativeDecodingConfig(ConfigBase):
     enabled: bool = False
+    method: str = "draft_model"
+
     draft_model: str | None = None
     num_speculative_tokens: int = Field(default=5, gt=0)
 
+    prompt_lookup_min: int = Field(default=2, gt=0)
+    prompt_lookup_max: int = Field(default=5, gt=0)
+
     @model_validator(mode="after")
-    def validate_draft_model(self):
-        if self.enabled and not self.draft_model:
+    def validate_config(self):
+        if not self.enabled:
+            return self
+
+        if self.method == "draft_model" and not self.draft_model:
             raise ValueError(
-                "draft_model is required when speculative decoding is enabled"
+                "draft_model is required for draft_model speculative decoding"
             )
+
+        if self.prompt_lookup_min > self.prompt_lookup_max:
+            raise ValueError(
+                "prompt_lookup_min cannot exceed prompt_lookup_max"
+            )
+
         return self
 
 

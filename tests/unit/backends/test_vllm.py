@@ -293,3 +293,45 @@ def test_start_passes_quantization_to_vllm(monkeypatch, method):
     assert captured_kwargs["quantization"] == method
 
     backend.shutdown()
+
+
+def test_configure_speculative_decoding_ngram():
+    backend = VLLMBackend()
+
+    config = ExperimentConfig(
+        experiment=ExperimentMetadata(name="ngram-test"),
+        model=ModelConfig(name="Qwen/Qwen3-4B"),
+        optimizations=OptimizationConfig(
+            speculative_decoding=SpeculativeDecodingConfig(
+                enabled=True,
+                method="ngram",
+                num_speculative_tokens=4,
+                prompt_lookup_min=2,
+                prompt_lookup_max=5,
+            )
+        ),
+        workload=WorkloadConfig(prompt="Hello"),
+    )
+
+    result = backend.configure_speculative_decoding(config)
+
+    assert result == {
+        "speculative_config": {
+            "method": "ngram",
+            "num_speculative_tokens": 4,
+            "prompt_lookup_min": 2,
+            "prompt_lookup_max": 5,
+        }
+    }
+
+
+def test_ngram_does_not_require_draft_model():
+    config = SpeculativeDecodingConfig(
+        enabled=True,
+        method="ngram",
+        num_speculative_tokens=4,
+        prompt_lookup_min=2,
+        prompt_lookup_max=5,
+    )
+
+    assert config.draft_model is None

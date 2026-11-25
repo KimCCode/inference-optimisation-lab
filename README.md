@@ -1,74 +1,173 @@
 # Inference Optimization Lab
 
-A configurable framework for benchmarking LLM inference optimizations using backends such as vLLM.
+A configurable framework for benchmarking Large Language Model (LLM) inference optimizations using backends such as vLLM.
+
+The goal of this project is to provide a modular environment for evaluating inference optimizations under consistent workloads and benchmark configurations. Experiments can be defined using YAML, executed with different backend configurations, and compared using collected performance metrics.
 
 ## Project Structure
 
 ```text
-inference-optimization-lab/
-│
-├── configs/
-│   └── experiments/
-│       ├── baseline.yaml                  # Defines the baseline experiment configuration.
-│       └── prefix_caching.yaml            # Defines an experiment with prefix caching enabled.
-│
-├── results/
-│   └── <experiment-id>/
-│       ├── experiment.json                # Stores experiment metadata, configuration, environment and aggregate metrics.
-│       └── repetitions/                   # Stores metrics for each individual repetition.
-│
-├── scripts/
-│   └── compare_experiments.py             # Compares two experiments and displays their metrics and percentage changes.
-│
-├── src/
-│   └── inference_lab/
-│       ├── __init__.py                    # Marks inference_lab as a Python package.
-│       ├── run_experiment.py              # Provides the CLI entry point for loading and running experiments.
-│       │
-│       ├── backends/
-│       │   ├── __init__.py                # Marks the backends module as a Python package.
-│       │   ├── base.py                    # Defines the abstract interface for inference backends.
-│       │   └── vllm.py                    # Implements inference using the vLLM engine.
-│       │
-│       ├── core/
-│       │   ├── __init__.py                # Marks the core module as a Python package.
-│       │   ├── config.py                  # Defines and validates experiment configuration models.
-│       │   ├── experiment.py              # Implements experiment execution, warm-ups, repetitions and metric aggregation.
-│       │   └── types.py                   # Defines shared data structures for requests, responses and experiment results.
-│       │
-│       ├── environment/
-│       │   ├── __init__.py                # Exposes the environment collector.
-│       │   └── collector.py               # Collects hardware, Python, CUDA and package version information.
-│       │
-│       ├── metrics/
-│       │   └── collector.py               # Calculates batch-level inference metrics such as throughput and generation time.
-│       │
-│       ├── storage/
-│       │   ├── base.py                    # Defines the abstract interface for result storage implementations.
-│       │   └── json_storage.py            # Persists experiment results and metadata as JSON files.
-│       │
-│       └── workloads/
-│           ├── base.py                    # Defines the protocol for workload generators.
-│           └── fixed_prompt.py            # Generates requests using a fixed prompt and output length.
-│
-├── tests/
-│   ├── unit/
-│   │   ├── backends/
-│   │   │   └── test_vllm.py               # Tests vLLM backend behaviour using mocked components.
-│   │   ├── environment/
-│   │   │   └── test_collector.py          # Tests environment metadata collection.
-│   │   └── storage/
-│   │       └── test_json_storage.py       # Tests JSON result storage operations.
-│   │
-│   └── integration/
-│       └── test_experiment_storage.py     # Tests experiment execution and storage working together.
-│
-├── .gitignore                             # Specifies files and directories excluded from Git.
-├── DESIGN.md                              # Documents architectural decisions and implementation assumptions.
-├── PLAN.md                                # Outlines development phases and implementation milestones.
-├── README.md                              # Documents the project, setup and commonly used commands.
-└── pyproject.toml                         # Defines project metadata, dependencies and development tooling.
+src/
+└── inference_lab/
+    ├── backends/
+    │   ├── __init__.py
+    │   ├── base.py              # Abstract interface shared by all inference backends
+    │   ├── factory.py           # Creates the configured inference backend
+    │   └── vllm.py              # vLLM offline inference implementation
+    ├── core/
+    │   ├── __init__.py
+    │   ├── config.py            # Pydantic models and YAML configuration loading
+    │   ├── experiment.py        # Runs experiments, warmups, repetitions and aggregation
+    │   └── types.py             # Shared request and response data structures
+    ├── environment/
+    │   ├── __init__.py
+    │   └── collector.py         # Collects hardware, software and environment metadata
+    ├── metrics/
+    │   ├── __init__.py
+    │   └── collector.py         # Collects and aggregates inference performance metrics
+    ├── storage/
+    │   ├── __init__.py
+    │   ├── base.py              # Abstract interface for experiment result storage
+    │   └── json_storage.py      # Saves experiment results and repetitions as JSON
+    ├── workloads/
+    │   ├── __init__.py
+    │   ├── base.py              # Abstract interface for workload generators
+    │   ├── factory.py           # Creates the configured workload generator
+    │   ├── fixed_prompt.py      # Generates requests using fixed prompts
+    │   └── shared_prefix.py     # Generates requests with a common prompt prefix
+    └── run_experiment.py        # CLI entry point for running an experiment
+
+configs/
+└── experiments/
+    ├── baseline.yaml            # Baseline inference configuration
+    ├── prefix_caching.yaml      # Configuration for prefix caching experiments
+    └── speculative_decoding.yaml # Configuration for speculative decoding experiments
+
+scripts/
+├── compare_experiments.py       # Compares metrics from two experiment results
+└── get_experiment_id.py         # Retrieves an experiment ID by its name
+
+tests/
+├── unit/                        # Unit tests for individual components
+└── integration/                 # Integration tests for complete experiment workflows
+
+results/                         # Generated experiment results and metadata
+
+DESIGN.md                        # Architecture and implementation decisions
+PLAN.md                          # Project roadmap and planned features
+README.md                        # Project documentation and usage instructions
+pyproject.toml                   # Package metadata, dependencies and tooling configuration
 ```
+
+## Features
+
+### Configurable experiments
+
+Experiments are defined using YAML configuration files. Configuration models validate experiment settings before execution.
+
+A configuration defines:
+
+- Experiment name and metadata.
+- Model and inference settings.
+- Backend selection and backend-specific options.
+- Workload type and parameters.
+- Benchmark settings, including warm-up requests and repetitions.
+- Inference optimizations.
+
+This makes it possible to run different experiments without changing the benchmark implementation.
+
+### Modular backend architecture
+
+The framework uses a common abstract backend interface so that experiment execution is not tied directly to a particular inference engine.
+
+The current implementation includes:
+
+- **vLLM backend:** Runs inference using the vLLM offline `LLM.generate()` API.
+- **Backend factory:** Selects the backend based on the experiment configuration.
+
+The shared interface provides methods for starting the backend, generating responses, collecting metrics, and shutting down.
+
+### Workload generation
+
+Workloads are generated independently of the inference backend.
+
+Currently supported workloads include:
+
+- **Fixed prompt:** Generates requests using a fixed prompt and configured output length.
+- **Shared prefix:** Generates requests with a common prompt prefix and different suffixes. This is useful for evaluating prefix caching.
+
+Workload generation is designed to be extensible so that additional workload patterns can be introduced later.
+
+### Inference optimizations
+
+The framework currently supports configuring and evaluating the following optimizations:
+
+- **Prefix caching:** Enables vLLM's prefix caching to reuse cached KV blocks when requests share prompt prefixes.
+- **Speculative decoding:** Configures a draft model to propose tokens that the target model can verify, potentially reducing generation time.
+- **Quantisation:** Supports configuring quantisation through the inference backend to evaluate lower-precision model execution.
+
+Optimizations are configured independently so that their impact can be measured against a baseline experiment.
+
+### Benchmark execution
+
+The experiment runner handles the benchmark lifecycle:
+
+1. Loads the experiment configuration.
+2. Collects environment information.
+3. Starts the selected backend.
+4. Generates workload requests.
+5. Executes warm-up requests.
+6. Runs the configured number of measured repetitions.
+7. Collects and aggregates metrics.
+8. Saves experiment results.
+
+Warm-up requests are excluded from measured repetitions to reduce the impact of initialisation overhead.
+
+### Metrics
+
+The current benchmark collects batch-level inference metrics, including:
+
+- Request count.
+- Prompt tokens.
+- Completion tokens.
+- Generation time.
+- Output tokens per second.
+
+Metrics are collected for individual repetitions and aggregated across the experiment.
+
+### Environment metadata
+
+The environment collector records information useful for reproducibility, including:
+
+- Hardware information.
+- Python version.
+- CUDA information.
+- Relevant package versions.
+
+This information is saved alongside experiment results to help identify differences between benchmark environments.
+
+### Result storage
+
+Experiment results are persisted as JSON files.
+
+Each experiment receives a unique ID and has its own result directory. The storage implementation records experiment metadata, configuration, environment information, aggregate metrics, and individual repetition results.
+
+Results are saved after each measured repetition, allowing partial results to be retained if an experiment fails.
+
+### Experiment comparison
+
+The comparison script compares a baseline experiment against a candidate experiment.
+
+It displays:
+
+- Mean metrics for both experiments.
+- Standard deviation across repetitions.
+- Percentage change relative to the baseline.
+- Warnings when important configuration or environment settings differ.
+
+The baseline is always the first argument and the candidate is the second.
+
+Positive percentage changes indicate that a metric increased. Whether this is an improvement depends on the metric. For example, increased output tokens per second is generally desirable, while increased generation time is generally undesirable.
 
 ## Project Setup
 
@@ -87,16 +186,16 @@ Install the project and development dependencies:
 pip install -e ".[dev]"
 ```
 
-Note: vLLM GPU inference is not supported in this local macOS environment. Use mocked backends for local testing.
+**Note:** vLLM GPU inference is not supported in this local macOS environment. Use mocked backends for local testing.
 
 ### RunPod GPU environment
 
 Install UV:
+
 ```bash
 curl -LsSf https://astral.sh/uv/install.sh | sh
 source "$HOME/.local/bin/env"
 ```
-
 
 Create and activate a Python 3.12 virtual environment:
 
@@ -105,7 +204,7 @@ uv venv --python 3.12 .venv
 source .venv/bin/activate
 ```
 
-Install vLLM first, allowing `uv` to select the appropriate PyTorch backend:
+Install vLLM first, allowing UV to select the appropriate PyTorch backend:
 
 ```bash
 uv pip install vllm --torch-backend=auto
@@ -167,16 +266,23 @@ python -m inference_lab.run_experiment \
     --config configs/experiments/prefix_caching.yaml
 ```
 
+### Run the speculative-decoding experiment
+
+```bash
+python -m inference_lab.run_experiment \
+    --config configs/experiments/speculative_decoding.yaml
+```
+
 ### Create a new experiment configuration
 
 Copy an existing configuration:
 
 ```bash
 cp configs/experiments/baseline.yaml \
-   configs/experiments/my_experiment.yaml
+    configs/experiments/my_experiment.yaml
 ```
 
-Modify the experiment name and optimisation settings in the new YAML file.
+Modify the experiment name, workload, and optimisation settings in the new YAML file.
 
 For example, to enable prefix caching:
 
@@ -189,7 +295,9 @@ optimizations:
     enabled: true
 ```
 
-Keep other settings unchanged when comparing a single optimisation against the baseline.
+Other optimizations, such as speculative decoding and quantisation, can be configured through their corresponding sections in the experiment configuration.
+
+Keep other settings unchanged when comparing a single optimization against the baseline. This helps isolate the impact of the optimization being evaluated.
 
 ## Comparing Experiments
 
@@ -203,16 +311,19 @@ python scripts/compare_experiments.py \
 
 The first argument is always the baseline. The second argument is the candidate.
 
-The script displays:
+The script displays the mean and standard deviation for comparable metrics, along with the percentage change relative to the baseline.
 
-- Mean metrics for both experiments.
-- Standard deviation across repetitions.
-- Percentage change relative to the baseline.
-- Warnings when important configuration or environment settings differ.
+It also warns when important configuration or environment settings differ, since these differences can affect the validity of the comparison.
 
-Positive percentage changes indicate that a metric increased. Whether this is an improvement depends on the metric.
+### Finding an experiment ID
 
-For example, increased output tokens per second is generally desirable, while increased generation time is generally undesirable.
+Use the helper script to find an experiment ID from its experiment name:
+
+```bash
+python scripts/get_experiment_id.py <experiment-name>
+```
+
+Use the returned ID when running the comparison script.
 
 ## Results
 
@@ -251,20 +362,25 @@ Results are saved after each repetition, allowing partial results to be retained
 
 The current vLLM backend requires a supported Linux environment with an NVIDIA GPU.
 
-Local development and unit testing can be performed on macOS using a mocked vLLM backend.
+Local development and unit testing can be performed on macOS using mocked backends.
 
 Actual GPU inference experiments should be run in a suitable GPU environment, such as RunPod.
 
 ## Current Benchmark Scope
 
-The current implementation supports:
+The current implementation focuses on offline inference benchmarking and supports:
 
-- Configurable experiment definitions.
-- Fixed-prompt workloads.
+- Configurable experiment definitions using YAML.
+- Modular inference backend architecture.
 - vLLM offline inference.
-- Prefix-caching configuration.
+- Fixed-prompt and shared-prefix workloads.
+- Prefix caching.
+- Speculative decoding.
+- Quantisation configuration.
 - Warm-up requests and repeated measurements.
-- Aggregate throughput and token metrics.
-- JSON result storage.
-- Environment metadata collection.
-- Experiment comparison.
+- Batch-level inference metrics and aggregation.
+- Hardware and software environment metadata.
+- JSON experiment result storage.
+- Experiment comparison and experiment ID lookup.
+
+The framework is designed to make it straightforward to add further inference backends, workloads, optimizations, and metrics.

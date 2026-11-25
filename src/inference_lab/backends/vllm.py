@@ -45,21 +45,11 @@ class VLLMBackend(InferenceBackend):
             "disable_log_stats": False,
         }
 
-        speculative_config = config.optimizations.speculative_decoding
-
-        if speculative_config.enabled:
-            engine_kwargs["speculative_config"] = {
-                "method": "draft_model",
-                "model": speculative_config.draft_model,
-                "num_speculative_tokens": (
-                    speculative_config.num_speculative_tokens
-                ),
-            }
-
+        engine_kwargs.update(self.configure_speculative_decoding(config))
         engine_kwargs.update(self.configure_quantization(config))
 
         # Allow additional vLLM-specific engine settings.
-        reserved_keys = set(engine_kwargs) | {"speculative_config"}
+        reserved_keys = set(engine_kwargs)
         conflicting_keys = reserved_keys.intersection(
             config.backend.options
         )
@@ -200,3 +190,36 @@ class VLLMBackend(InferenceBackend):
             )
 
         return {"quantization": quantization.method}
+
+    def configure_speculative_decoding(self, config):
+        speculative = config.optimizations.speculative_decoding
+
+        if not speculative.enabled:
+            return {}
+
+        if speculative.method == "draft_model":
+            return {
+                "speculative_config": {
+                    "method": "draft_model",
+                    "model": speculative.draft_model,
+                    "num_speculative_tokens": (
+                        speculative.num_speculative_tokens
+                    ),
+                }
+            }
+
+        if speculative.method == "ngram":
+            return {
+                "speculative_config": {
+                    "method": "ngram",
+                    "num_speculative_tokens": (
+                        speculative.num_speculative_tokens
+                    ),
+                    "prompt_lookup_min": speculative.prompt_lookup_min,
+                    "prompt_lookup_max": speculative.prompt_lookup_max,
+                }
+            }
+
+        raise ValueError(
+            f"Unsupported speculative decoding method: {speculative.method}"
+        )
