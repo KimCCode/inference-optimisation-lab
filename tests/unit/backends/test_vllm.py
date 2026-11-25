@@ -13,6 +13,7 @@ from inference_lab.core.config import (
     PrefixCachingConfig,
     SpeculativeDecodingConfig,
     WorkloadConfig,
+    QuantizationConfig,
 )
 
 
@@ -195,5 +196,100 @@ def test_speculative_decoding_configuration_is_passed_to_vllm(
         }
     else:
         assert "speculative_config" not in captured_kwargs
+
+    backend.shutdown()
+
+
+@pytest.mark.parametrize(
+    "method",
+    ["fp8_per_tensor", "fp8_per_block"],
+)
+def test_configure_quantization_returns_vllm_argument(method):
+    config = ExperimentConfig(
+        experiment=ExperimentMetadata(name="quantization-test"),
+        model=ModelConfig(name="Qwen/Qwen3-4B"),
+        workload=WorkloadConfig(prompt="Hello"),
+        optimizations=OptimizationConfig(
+            quantization=QuantizationConfig(
+                enabled=True,
+                method=method,
+            )
+        ),
+    )
+
+    backend = VLLMBackend()
+
+    result = backend.configure_quantization(config)
+
+    assert result == {"quantization": method}
+
+
+def test_configure_quantization_when_disabled():
+    config = ExperimentConfig(
+        experiment=ExperimentMetadata(name="quantization-test"),
+        model=ModelConfig(name="Qwen/Qwen3-4B"),
+        workload=WorkloadConfig(prompt="Hello"),
+    )
+
+    backend = VLLMBackend()
+
+    result = backend.configure_quantization(config)
+
+    assert result == {}
+
+
+def test_configure_quantization_rejects_unsupported_method():
+    config = ExperimentConfig(
+        experiment=ExperimentMetadata(name="quantization-test"),
+        model=ModelConfig(name="Qwen/Qwen3-4B"),
+        workload=WorkloadConfig(prompt="Hello"),
+        optimizations=OptimizationConfig(
+            quantization=QuantizationConfig(
+                enabled=True,
+                method="unsupported",
+            )
+        ),
+    )
+
+    backend = VLLMBackend()
+
+    with pytest.raises(ValueError, match="Unsupported vLLM quantization method"):
+        backend.configure_quantization(config)
+
+
+@pytest.mark.parametrize(
+    "method",
+    ["fp8_per_tensor", "fp8_per_block"],
+)
+def test_start_passes_quantization_to_vllm(monkeypatch, method):
+    captured_kwargs = {}
+
+    class FakeLLM:
+        def __init__(self, **kwargs):
+            captured_kwargs.update(kwargs)
+
+    fake_vllm = SimpleNamespace(
+        LLM=FakeLLM,
+        SamplingParams=object,
+    )
+
+    monkeypatch.setitem(sys.modules, "vllm", fake_vllm)
+
+    config = ExperimentConfig(
+        experiment=ExperimentMetadata(name="quantization-test"),
+        model=ModelConfig(name="Qwen/Qwen3-4B"),
+        workload=WorkloadConfig(prompt="Hello"),
+        optimizations=OptimizationConfig(
+            quantization=QuantizationConfig(
+                enabled=True,
+                method=method,
+            )
+        ),
+    )
+
+    backend = VLLMBackend()
+    backend.start(config)
+
+    assert captured_kwargs["quantization"] == method
 
     backend.shutdown()

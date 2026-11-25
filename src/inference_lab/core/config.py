@@ -92,9 +92,7 @@ class QuantizationConfig(ConfigBase):
     @model_validator(mode="after")
     def validate_method(self):
         if self.enabled and not self.method:
-            raise ValueError(
-                "method is required when quantization is enabled"
-            )
+            raise ValueError("method is required when quantization is enabled")
         return self
 
 

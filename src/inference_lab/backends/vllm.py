@@ -56,6 +56,8 @@ class VLLMBackend(InferenceBackend):
                 ),
             }
 
+        engine_kwargs.update(self.configure_quantization(config))
+
         # Allow additional vLLM-specific engine settings.
         reserved_keys = set(engine_kwargs) | {"speculative_config"}
         conflicting_keys = reserved_keys.intersection(
@@ -183,3 +185,18 @@ class VLLMBackend(InferenceBackend):
                 print(f"Labels: {metric.labels}")
 
         print("--------------------------\n")
+
+    def configure_quantization(self, config):
+        quantization = config.optimizations.quantization
+
+        if not quantization.enabled:
+            return {}
+
+        supported_methods = {"fp8_per_tensor", "fp8_per_block"}
+
+        if quantization.method not in supported_methods:
+            raise ValueError(
+                f"Unsupported vLLM quantization method: {quantization.method}"
+            )
+
+        return {"quantization": quantization.method}

@@ -1,23 +1,16 @@
 import argparse
 from pathlib import Path
 
-from inference_lab.backends.vllm import VLLMBackend
 from inference_lab.core.config import load_config
 from inference_lab.core.experiment import ExperimentRunner
 from inference_lab.workloads.factory import create_workload
 from inference_lab.storage.json_storage import JSONStorage
+from inference_lab.backends.factory import create_backend
 
 def run_experiment(config_path: Path):
     config = load_config(config_path)
-
-    if config.backend.name != "vllm":
-        raise ValueError(
-            f"Unsupported backend: {config.backend.name}"
-        )
-
     workload_generator = create_workload(config.workload)
-
-    backend = VLLMBackend()
+    backend = create_backend(config.backend.name)
     storage = JSONStorage(results_dir="results")
     runner = ExperimentRunner(storage=storage)
 
