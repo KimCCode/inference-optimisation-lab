@@ -1,4 +1,3 @@
-
 import pytest
 from pydantic import ValidationError
 
@@ -44,9 +43,7 @@ def test_each_request_has_correct_unique_suffix(workload_config):
 
     requests = generator.generate(workload_config)
 
-    for request, suffix in zip(
-        requests, workload_config.unique_suffixes, strict=True
-    ):
+    for request, suffix in zip(requests, workload_config.unique_suffixes, strict=True):
         assert request.prompt == workload_config.shared_prefix + suffix
 
 

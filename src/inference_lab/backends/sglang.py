@@ -1,4 +1,3 @@
-
 import time
 
 from inference_lab.backends.base import InferenceBackend
@@ -31,16 +30,12 @@ class SGLangBackend(InferenceBackend):
             "model_path": config.model.name,
             "dtype": config.model.dtype,
             "context_length": config.model.max_model_len,
-            "tp_size": (
-                config.optimizations.parallelism.tensor_parallel_size
-            ),
+            "tp_size": (config.optimizations.parallelism.tensor_parallel_size),
         }
 
         # Allow additional SGLang-specific engine settings.
         reserved_keys = set(engine_kwargs)
-        conflicting_keys = reserved_keys.intersection(
-            config.backend.options
-        )
+        conflicting_keys = reserved_keys.intersection(config.backend.options)
 
         if conflicting_keys:
             raise ValueError(
@@ -76,8 +71,7 @@ class SGLangBackend(InferenceBackend):
                 or request.top_p != first_request.top_p
             ):
                 raise ValueError(
-                    "SGLang batch requests must use the same sampling "
-                    "parameters"
+                    "SGLang batch requests must use the same sampling parameters"
                 )
 
         sampling_params = {
@@ -120,9 +114,7 @@ class SGLangBackend(InferenceBackend):
                 )
             )
 
-        total_prompt_tokens = sum(
-            response.prompt_tokens for response in responses
-        )
+        total_prompt_tokens = sum(response.prompt_tokens for response in responses)
         total_completion_tokens = sum(
             response.completion_tokens for response in responses
         )

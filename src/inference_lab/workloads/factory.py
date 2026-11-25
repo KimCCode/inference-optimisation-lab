@@ -1,4 +1,3 @@
-
 from inference_lab.core.config import WorkloadConfig
 from inference_lab.workloads.base import WorkloadGenerator
 from inference_lab.workloads.fixed_prompt import FixedPromptWorkload

@@ -1,4 +1,3 @@
-
 import platform
 
 from inference_lab.environment import EnvironmentCollector

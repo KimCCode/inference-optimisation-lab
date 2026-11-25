@@ -1,4 +1,3 @@
-
 from abc import ABC, abstractmethod
 
 from inference_lab.core.config import ExperimentConfig
@@ -6,7 +5,6 @@ from inference_lab.core.types import GenerationRequest, GenerationResponse
 
 
 class InferenceBackend(ABC):
-
     @abstractmethod
     def start(self, config: ExperimentConfig) -> None:
         """Initialise the inference backend."""

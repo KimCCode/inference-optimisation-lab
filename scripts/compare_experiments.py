@@ -1,4 +1,3 @@
-
 import argparse
 import json
 from pathlib import Path
@@ -59,9 +58,7 @@ def print_comparison(baseline: dict, candidate: dict) -> None:
     baseline_metrics = baseline.get("aggregate_metrics", {})
     candidate_metrics = candidate.get("aggregate_metrics", {})
 
-    common_metrics = sorted(
-        baseline_metrics.keys() & candidate_metrics.keys()
-    )
+    common_metrics = sorted(baseline_metrics.keys() & candidate_metrics.keys())
 
     if not common_metrics:
         print("No common metrics to compare.")
@@ -73,12 +70,7 @@ def print_comparison(baseline: dict, candidate: dict) -> None:
     print(f"Candidate: {candidate.get('name', 'Unknown')}")
     print("-" * 85)
 
-    header = (
-        f"{'Metric':<30}"
-        f"{'Baseline':>15}"
-        f"{'Candidate':>15}"
-        f"{'Change':>15}"
-    )
+    header = f"{'Metric':<30}{'Baseline':>15}{'Candidate':>15}{'Change':>15}"
     print(header)
     print("-" * 85)
 
@@ -101,29 +93,20 @@ def print_comparison(baseline: dict, candidate: dict) -> None:
         candidate_value = f"{candidate_mean:.2f} ± {candidate_std:.2f}"
 
         if baseline_mean != 0:
-            change = (
-                (candidate_mean - baseline_mean)
-                / abs(baseline_mean)
-                * 100
-            )
+            change = (candidate_mean - baseline_mean) / abs(baseline_mean) * 100
             change_value = f"{change:+.2f}%"
         else:
             change_value = "N/A"
 
         print(
-            f"{metric:<30}"
-            f"{baseline_value:>15}"
-            f"{candidate_value:>15}"
-            f"{change_value:>15}"
+            f"{metric:<30}{baseline_value:>15}{candidate_value:>15}{change_value:>15}"
         )
 
     print("=" * 85)
 
 
 def main() -> None:
-    parser = argparse.ArgumentParser(
-        description="Compare two inference experiments."
-    )
+    parser = argparse.ArgumentParser(description="Compare two inference experiments.")
     parser.add_argument("baseline", type=Path, help="Baseline experiment directory")
     parser.add_argument("candidate", type=Path, help="Candidate experiment directory")
 

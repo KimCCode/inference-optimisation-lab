@@ -1,4 +1,3 @@
-
 import pytest
 
 from inference_lab.core.config import WorkloadConfig
@@ -14,9 +13,7 @@ from inference_lab.workloads.shared_prefix import SharedPrefixWorkload
         ("shared_prefix", SharedPrefixWorkload),
     ],
 )
-def test_create_workload_returns_correct_generator(
-    workload_type, expected_class
-):
+def test_create_workload_returns_correct_generator(workload_type, expected_class):
     config = WorkloadConfig(
         type=workload_type,
         num_requests=1,

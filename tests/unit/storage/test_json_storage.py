@@ -1,4 +1,3 @@
-
 import json
 
 import pytest
@@ -65,12 +64,7 @@ def test_save_repetition(storage, config):
 
     storage.save_repetition("test-001", result)
 
-    path = (
-        storage.results_dir
-        / "test-001"
-        / "repetitions"
-        / "repetition_1.json"
-    )
+    path = storage.results_dir / "test-001" / "repetitions" / "repetition_1.json"
 
     with path.open() as file:
         data = json.load(file)

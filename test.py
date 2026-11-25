@@ -1,5 +1,6 @@
-from inference_lab.core.config import WorkloadConfig
 from inference_lab.workloads.fixed_length import FixedLengthWorkload
+
+from inference_lab.core.config import WorkloadConfig
 
 
 class CharacterTokenizer:

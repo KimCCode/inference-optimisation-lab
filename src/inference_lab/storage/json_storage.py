@@ -1,4 +1,3 @@
-
 import json
 from datetime import datetime, timezone
 from pathlib import Path
@@ -64,9 +63,7 @@ class JSONStorage(ResultStorage):
         }
 
         repetition_path = (
-            experiment_dir
-            / "repetitions"
-            / f"repetition_{result.repetition}.json"
+            experiment_dir / "repetitions" / f"repetition_{result.repetition}.json"
         )
 
         self._write_json(repetition_path, repetition_data)
@@ -76,18 +73,18 @@ class JSONStorage(ResultStorage):
         experiment_id: str,
         result: ExperimentResult,
     ) -> None:
-        experiment_path = self._get_experiment_dir(
-            experiment_id
-        ) / "experiment.json"
+        experiment_path = self._get_experiment_dir(experiment_id) / "experiment.json"
 
         experiment_data = self._read_json(experiment_path)
 
-        experiment_data.update({
-            "status": "completed",
-            "finished_at": self._timestamp(),
-            "duration_seconds": result.duration_seconds,
-            "aggregate_metrics": result.metrics,
-        })
+        experiment_data.update(
+            {
+                "status": "completed",
+                "finished_at": self._timestamp(),
+                "duration_seconds": result.duration_seconds,
+                "aggregate_metrics": result.metrics,
+            }
+        )
 
         self._write_json(experiment_path, experiment_data)
 
@@ -96,17 +93,17 @@ class JSONStorage(ResultStorage):
         experiment_id: str,
         error: str,
     ) -> None:
-        experiment_path = self._get_experiment_dir(
-            experiment_id
-        ) / "experiment.json"
+        experiment_path = self._get_experiment_dir(experiment_id) / "experiment.json"
 
         experiment_data = self._read_json(experiment_path)
 
-        experiment_data.update({
-            "status": "failed",
-            "finished_at": self._timestamp(),
-            "error_message": error,
-        })
+        experiment_data.update(
+            {
+                "status": "failed",
+                "finished_at": self._timestamp(),
+                "error_message": error,
+            }
+        )
 
         self._write_json(experiment_path, experiment_data)
 
@@ -114,9 +111,7 @@ class JSONStorage(ResultStorage):
         experiment_dir = self.results_dir / experiment_id
 
         if not experiment_dir.is_dir():
-            raise FileNotFoundError(
-                f"Experiment not found: {experiment_id}"
-            )
+            raise FileNotFoundError(f"Experiment not found: {experiment_id}")
 
         return experiment_dir
 

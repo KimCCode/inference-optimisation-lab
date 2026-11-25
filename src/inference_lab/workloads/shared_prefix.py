@@ -1,12 +1,9 @@
-
 from inference_lab.core.config import WorkloadConfig
 from inference_lab.core.types import GenerationRequest
 
 
 class SharedPrefixWorkload:
-    def generate(
-        self, config: WorkloadConfig
-    ) -> list[GenerationRequest]:
+    def generate(self, config: WorkloadConfig) -> list[GenerationRequest]:
         if config.type != "shared_prefix":
             raise ValueError(
                 "SharedPrefixWorkload requires shared_prefix configuration"

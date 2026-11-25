@@ -1,23 +1,19 @@
-
 import statistics
 import time
 import uuid
 
-from inference_lab.storage.base import ResultStorage
-from inference_lab.backends.base import InferenceBackend
-from inference_lab.core.config import ExperimentConfig, WorkloadConfig
+from inference_lab.core.config import WorkloadConfig
 from inference_lab.core.types import (
     ExperimentResult,
     RepetitionResult,
 )
-from inference_lab.workloads.base import WorkloadGenerator
 from inference_lab.environment import EnvironmentCollector
+from inference_lab.storage.base import ResultStorage
 
 
 class ExperimentRunner:
     def __init__(self, storage: ResultStorage | None = None):
         self.storage = storage
-
 
     def run(self, config, backend, workload_generator):
         requests = workload_generator.generate(config.workload)
@@ -35,12 +31,12 @@ class ExperimentRunner:
             )
 
             if config.workload.type == "shared_prefix":
-                warmup_data["unique_suffixes"] = (
-                    config.workload.unique_suffixes[:warmup_count]
-                )
+                warmup_data["unique_suffixes"] = config.workload.unique_suffixes[
+                    :warmup_count
+                ]
 
             warmup_config = WorkloadConfig.model_validate(warmup_data)
-            warmup_requests = workload_generator.generate(warmup_config)        
+            warmup_requests = workload_generator.generate(warmup_config)
 
         experiment_id = str(uuid.uuid4())
 
@@ -114,7 +110,6 @@ class ExperimentRunner:
 
             raise
 
-
     @staticmethod
     def _aggregate_metrics(
         repetition_metrics: list[dict[str, object]],
@@ -131,15 +126,11 @@ class ExperimentRunner:
         aggregated = {}
 
         for key in common_keys:
-            values = [
-                metrics[key]
-                for metrics in repetition_metrics
-            ]
+            values = [metrics[key] for metrics in repetition_metrics]
 
             # Ignore non-numeric values and booleans.
             if not all(
-                isinstance(value, (int, float))
-                and not isinstance(value, bool)
+                isinstance(value, (int, float)) and not isinstance(value, bool)
                 for value in values
             ):
                 continue

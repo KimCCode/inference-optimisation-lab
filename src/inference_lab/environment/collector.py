@@ -1,4 +1,3 @@
-
 import importlib.metadata
 import platform
 from typing import Any
@@ -30,6 +29,7 @@ class EnvironmentCollector:
     def _get_cuda_version() -> str | None:
         try:
             import torch
+
             return torch.version.cuda
         except ImportError:
             return None
@@ -47,14 +47,16 @@ class EnvironmentCollector:
             for index in range(torch.cuda.device_count()):
                 properties = torch.cuda.get_device_properties(index)
 
-                devices.append({
-                    "index": index,
-                    "name": properties.name,
-                    "memory_bytes": properties.total_memory,
-                    "compute_capability": (
-                        f"{properties.major}.{properties.minor}"
-                    ),
-                })
+                devices.append(
+                    {
+                        "index": index,
+                        "name": properties.name,
+                        "memory_bytes": properties.total_memory,
+                        "compute_capability": (
+                            f"{properties.major}.{properties.minor}"
+                        ),
+                    }
+                )
 
             return {"devices": devices}
 

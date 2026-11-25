@@ -1,4 +1,3 @@
-
 import sys
 from types import SimpleNamespace
 from unittest.mock import MagicMock
@@ -6,15 +5,15 @@ from unittest.mock import MagicMock
 import pytest
 
 from inference_lab.backends.sglang import SGLangBackend
-from inference_lab.core.types import GenerationRequest
 from inference_lab.core.config import (
+    BackendConfig,
     ExperimentConfig,
     ExperimentMetadata,
     ModelConfig,
-    BackendConfig,
     OptimizationConfig,
     WorkloadConfig,
 )
+from inference_lab.core.types import GenerationRequest
 
 
 def test_start_initialises_sglang(monkeypatch):
@@ -32,9 +31,7 @@ def test_start_initialises_sglang(monkeypatch):
 
     mock_engine = MagicMock()
 
-    mock_sglang = SimpleNamespace(
-        Engine=MagicMock(return_value=mock_engine)
-    )
+    mock_sglang = SimpleNamespace(Engine=MagicMock(return_value=mock_engine))
 
     monkeypatch.setitem(sys.modules, "sglang", mock_sglang)
 

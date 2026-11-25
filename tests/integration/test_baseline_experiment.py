@@ -7,7 +7,6 @@ from inference_lab.core.types import GenerationResponse
 from inference_lab.workloads.fixed_prompt import FixedPromptWorkload
 
 
-
 class FakeBackend(InferenceBackend):
     def start(self, config):
         self.started = True
@@ -33,25 +32,27 @@ class FakeBackend(InferenceBackend):
 
 @pytest.fixture
 def config():
-    return ExperimentConfig.model_validate({
-        "experiment": {
-            "name": "baseline-test",
-        },
-        "model": {
-            "name": "Qwen/Qwen3-4B",
-        },
-        "workload": {
-            "type": "fixed_prompt",
-            "prompt": "Explain speculative decoding.",
-            "num_requests": 3,
-            "concurrency": 1,
-            "output_length": 128,
-        },
-        "benchmark": {
-            "warmup_requests": 0,
-            "repetitions": 1,
-        },
-    })
+    return ExperimentConfig.model_validate(
+        {
+            "experiment": {
+                "name": "baseline-test",
+            },
+            "model": {
+                "name": "Qwen/Qwen3-4B",
+            },
+            "workload": {
+                "type": "fixed_prompt",
+                "prompt": "Explain speculative decoding.",
+                "num_requests": 3,
+                "concurrency": 1,
+                "output_length": 128,
+            },
+            "benchmark": {
+                "warmup_requests": 0,
+                "repetitions": 1,
+            },
+        }
+    )
 
 
 def test_fixed_prompt_workload_runs_through_experiment_runner(config):
@@ -69,10 +70,7 @@ def test_fixed_prompt_workload_runs_through_experiment_runner(config):
     assert len(repetition.responses) == 3
     assert repetition.metrics["request_count"] == 3
 
-    assert all(
-        len(response.generated_text) > 0
-        for response in repetition.responses
-    )
+    assert all(len(response.generated_text) > 0 for response in repetition.responses)
 
     assert result.metrics["request_count"]["mean"] == 3
 

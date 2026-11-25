@@ -1,4 +1,3 @@
-
 import time
 
 from inference_lab.backends.base import InferenceBackend
@@ -39,9 +38,7 @@ class VLLMBackend(InferenceBackend):
             "pipeline_parallel_size": (
                 config.optimizations.parallelism.pipeline_parallel_size
             ),
-            "enable_prefix_caching": (
-                config.optimizations.prefix_caching.enabled
-            ),
+            "enable_prefix_caching": (config.optimizations.prefix_caching.enabled),
             "disable_log_stats": False,
         }
 
@@ -50,9 +47,7 @@ class VLLMBackend(InferenceBackend):
 
         # Allow additional vLLM-specific engine settings.
         reserved_keys = set(engine_kwargs)
-        conflicting_keys = reserved_keys.intersection(
-            config.backend.options
-        )
+        conflicting_keys = reserved_keys.intersection(config.backend.options)
 
         if conflicting_keys:
             raise ValueError(
@@ -117,9 +112,7 @@ class VLLMBackend(InferenceBackend):
                 )
             )
 
-        total_prompt_tokens = sum(
-            response.prompt_tokens for response in responses
-        )
+        total_prompt_tokens = sum(response.prompt_tokens for response in responses)
 
         total_completion_tokens = sum(
             response.completion_tokens for response in responses
@@ -202,9 +195,7 @@ class VLLMBackend(InferenceBackend):
                 "speculative_config": {
                     "method": "draft_model",
                     "model": speculative.draft_model,
-                    "num_speculative_tokens": (
-                        speculative.num_speculative_tokens
-                    ),
+                    "num_speculative_tokens": (speculative.num_speculative_tokens),
                 }
             }
 
@@ -212,9 +203,7 @@ class VLLMBackend(InferenceBackend):
             return {
                 "speculative_config": {
                     "method": "ngram",
-                    "num_speculative_tokens": (
-                        speculative.num_speculative_tokens
-                    ),
+                    "num_speculative_tokens": (speculative.num_speculative_tokens),
                     "prompt_lookup_min": speculative.prompt_lookup_min,
                     "prompt_lookup_max": speculative.prompt_lookup_max,
                 }

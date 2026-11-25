@@ -1,6 +1,5 @@
-
-from inference_lab.backends.vllm import VLLMBackend
 from inference_lab.backends.sglang import SGLangBackend
+from inference_lab.backends.vllm import VLLMBackend
 
 
 def create_backend(backend_name: str):

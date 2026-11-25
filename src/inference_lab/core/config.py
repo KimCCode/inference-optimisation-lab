@@ -1,4 +1,3 @@
-
 from pathlib import Path
 from typing import Any, Literal
 
@@ -31,7 +30,6 @@ class BackendConfig(ConfigBase):
     options: dict[str, Any] = Field(default_factory=dict)
 
 
-
 class WorkloadConfig(ConfigBase):
     type: Literal["fixed_prompt", "shared_prefix"] = "fixed_prompt"
     num_requests: int = Field(default=100, gt=0)
@@ -51,9 +49,7 @@ class WorkloadConfig(ConfigBase):
 
         if self.type == "shared_prefix":
             if not self.shared_prefix:
-                raise ValueError(
-                    "shared_prefix is required for shared_prefix workload"
-                )
+                raise ValueError("shared_prefix is required for shared_prefix workload")
 
             if len(self.unique_suffixes) != self.num_requests:
                 raise ValueError(
@@ -64,7 +60,6 @@ class WorkloadConfig(ConfigBase):
                 raise ValueError("unique_suffixes cannot contain empty strings")
 
         return self
-
 
 
 class PrefixCachingConfig(ConfigBase):
@@ -92,9 +87,7 @@ class SpeculativeDecodingConfig(ConfigBase):
             )
 
         if self.prompt_lookup_min > self.prompt_lookup_max:
-            raise ValueError(
-                "prompt_lookup_min cannot exceed prompt_lookup_max"
-            )
+            raise ValueError("prompt_lookup_min cannot exceed prompt_lookup_max")
 
         return self
 
@@ -116,18 +109,12 @@ class ParallelismConfig(ConfigBase):
 
 
 class OptimizationConfig(ConfigBase):
-    prefix_caching: PrefixCachingConfig = Field(
-        default_factory=PrefixCachingConfig
-    )
+    prefix_caching: PrefixCachingConfig = Field(default_factory=PrefixCachingConfig)
     speculative_decoding: SpeculativeDecodingConfig = Field(
         default_factory=SpeculativeDecodingConfig
     )
-    quantization: QuantizationConfig = Field(
-        default_factory=QuantizationConfig
-    )
-    parallelism: ParallelismConfig = Field(
-        default_factory=ParallelismConfig
-    )
+    quantization: QuantizationConfig = Field(default_factory=QuantizationConfig)
+    parallelism: ParallelismConfig = Field(default_factory=ParallelismConfig)
 
 
 class BenchmarkConfig(ConfigBase):
@@ -140,9 +127,7 @@ class ExperimentConfig(ConfigBase):
     model: ModelConfig
     backend: BackendConfig = Field(default_factory=BackendConfig)
     workload: WorkloadConfig = Field(default_factory=WorkloadConfig)
-    optimizations: OptimizationConfig = Field(
-        default_factory=OptimizationConfig
-    )
+    optimizations: OptimizationConfig = Field(default_factory=OptimizationConfig)
     benchmark: BenchmarkConfig = Field(default_factory=BenchmarkConfig)
 
 

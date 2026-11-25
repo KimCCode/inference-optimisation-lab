@@ -1,4 +1,3 @@
-
 import pytest
 
 from inference_lab.backends.base import InferenceBackend

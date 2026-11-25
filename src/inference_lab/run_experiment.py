@@ -1,11 +1,12 @@
 import argparse
 from pathlib import Path
 
+from inference_lab.backends.factory import create_backend
 from inference_lab.core.config import load_config
 from inference_lab.core.experiment import ExperimentRunner
-from inference_lab.workloads.factory import create_workload
 from inference_lab.storage.json_storage import JSONStorage
-from inference_lab.backends.factory import create_backend
+from inference_lab.workloads.factory import create_workload
+
 
 def run_experiment(config_path: Path):
     config = load_config(config_path)

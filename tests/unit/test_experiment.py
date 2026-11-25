@@ -8,6 +8,7 @@ from inference_lab.core.types import (
     GenerationResponse,
 )
 
+
 class FakeWorkloadGenerator:
     def __init__(self):
         self.generate_called = False
@@ -21,6 +22,7 @@ class FakeWorkloadGenerator:
                 prompt="Hello",
             )
         ]
+
 
 class FakeBackend(InferenceBackend):
     """A lightweight backend for testing the experiment runner."""
@@ -60,22 +62,24 @@ class FakeBackend(InferenceBackend):
 
 @pytest.fixture
 def config():
-    return ExperimentConfig.model_validate({
-        "experiment": {
-            "name": "test-experiment",
-        },
-        "model": {
-            "name": "Qwen/Qwen3-4B",
-        },
-        "workload": {
-            "type": "fixed_prompt",
-            "prompt": "Explain speculative decoding.",
-        },
-        "benchmark": {
-            "warmup_requests": 0,
-            "repetitions": 1,
-        },
-    })
+    return ExperimentConfig.model_validate(
+        {
+            "experiment": {
+                "name": "test-experiment",
+            },
+            "model": {
+                "name": "Qwen/Qwen3-4B",
+            },
+            "workload": {
+                "type": "fixed_prompt",
+                "prompt": "Explain speculative decoding.",
+            },
+            "benchmark": {
+                "warmup_requests": 0,
+                "repetitions": 1,
+            },
+        }
+    )
 
 
 def test_run_experiment(config):
@@ -144,9 +148,7 @@ def test_aggregate_metrics():
 
     result = ExperimentRunner._aggregate_metrics(metrics)
 
-    assert result["output_tokens_per_second"]["mean"] == pytest.approx(
-        976.6666667
-    )
+    assert result["output_tokens_per_second"]["mean"] == pytest.approx(976.6666667)
     assert result["output_tokens_per_second"]["median"] == 980.0
     assert result["output_tokens_per_second"]["min"] == 950.0
     assert result["output_tokens_per_second"]["max"] == 1000.0

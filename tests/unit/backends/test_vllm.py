@@ -1,36 +1,38 @@
-
+import sys
 from types import SimpleNamespace
 
 import pytest
-import sys
+
 from inference_lab.backends.vllm import VLLMBackend
-from inference_lab.core.config import ExperimentConfig
-from inference_lab.core.types import GenerationRequest
 from inference_lab.core.config import (
+    ExperimentConfig,
     ExperimentMetadata,
     ModelConfig,
     OptimizationConfig,
     PrefixCachingConfig,
+    QuantizationConfig,
     SpeculativeDecodingConfig,
     WorkloadConfig,
-    QuantizationConfig,
 )
+from inference_lab.core.types import GenerationRequest
 
 
 @pytest.fixture
 def config():
-    return ExperimentConfig.model_validate({
-        "experiment": {
-            "name": "test-experiment",
-        },
-        "model": {
-            "name": "Qwen/Qwen3-4B",
-        },
-        "workload": {
-            "type": "fixed_prompt",
-            "prompt": "Explain speculative decoding.",
-        },
-    })
+    return ExperimentConfig.model_validate(
+        {
+            "experiment": {
+                "name": "test-experiment",
+            },
+            "model": {
+                "name": "Qwen/Qwen3-4B",
+            },
+            "workload": {
+                "type": "fixed_prompt",
+                "prompt": "Explain speculative decoding.",
+            },
+        }
+    )
 
 
 def test_generate_before_start_raises_error():
@@ -124,9 +126,7 @@ def test_backend_cannot_be_started_twice(monkeypatch, config):
 
 
 @pytest.mark.parametrize("enabled", [True, False])
-def test_prefix_caching_configuration_is_passed_to_vllm(
-    monkeypatch, enabled
-):
+def test_prefix_caching_configuration_is_passed_to_vllm(monkeypatch, enabled):
     captured_kwargs = {}
 
     class FakeLLM:
@@ -157,9 +157,7 @@ def test_prefix_caching_configuration_is_passed_to_vllm(
 
 
 @pytest.mark.parametrize("enabled", [True, False])
-def test_speculative_decoding_configuration_is_passed_to_vllm(
-    monkeypatch, enabled
-):
+def test_speculative_decoding_configuration_is_passed_to_vllm(monkeypatch, enabled):
     captured_kwargs = {}
 
     class FakeLLM:

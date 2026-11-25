@@ -24,10 +24,7 @@ def test_all_requests_use_same_prompt():
 
     requests = FixedPromptWorkload().generate(config)
 
-    assert all(
-        request.prompt == config.prompt
-        for request in requests
-    )
+    assert all(request.prompt == config.prompt for request in requests)
 
 
 def test_request_metadata():
