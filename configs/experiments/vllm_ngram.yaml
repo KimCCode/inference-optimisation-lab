@@ -1,5 +1,5 @@
 experiment:
-  name: ngram-speculative-decoding
+  name: vllm-ngram
 
 model:
   name: Qwen/Qwen3-4B
