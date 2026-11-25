@@ -11,7 +11,7 @@ from inference_lab.workloads.factory import create_workload
 def run_experiment(config_path: Path):
     config = load_config(config_path)
     workload_generator = create_workload(config.workload)
-    backend = create_backend(config.backend.name)
+    backend = create_backend(config)
     storage = JSONStorage(results_dir="results")
     runner = ExperimentRunner(storage=storage)
 

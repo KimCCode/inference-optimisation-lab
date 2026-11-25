@@ -1,0 +1,38 @@
+experiment:
+  name: vllm-online-baseline
+  seed: 42
+
+model:
+  name: Qwen/Qwen3-4B
+  dtype: bfloat16
+  max_model_len: 4096
+
+backend:
+  name: vllm
+  options:
+    mode: online
+    base_url: http://localhost:8000/v1
+    api_key: EMPTY
+    timeout: 120
+
+workload:
+  type: fixed_prompt
+  num_requests: 10
+  concurrency: 1
+  prompt: "Explain how LLM inference works."
+  output_length: 128
+
+optimizations:
+  prefix_caching:
+    enabled: false
+  speculative_decoding:
+    enabled: false
+  quantization:
+    enabled: false
+  parallelism:
+    tensor_parallel_size: 1
+    pipeline_parallel_size: 1
+
+benchmark:
+  warmup_requests: 2
+  repetitions: 3
