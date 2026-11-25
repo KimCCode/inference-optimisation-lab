@@ -34,6 +34,7 @@ class SGLangBackend(InferenceBackend):
         }
 
         engine_kwargs.update(self.configure_prefix_caching(config))
+        engine_kwargs.update(self.configure_quantization(config))
 
         # Allow additional SGLang-specific engine settings.
         reserved_keys = set(engine_kwargs)
@@ -151,5 +152,20 @@ class SGLangBackend(InferenceBackend):
 
     def configure_prefix_caching(self, config):
         prefix_caching = config.optimizations.prefix_caching
-
+        # sglang enables prefix-caching by default
         return {"disable_radix_cache": not prefix_caching.enabled}
+
+    def configure_quantization(self, config):
+        quantization = config.optimizations.quantization
+
+        if not quantization.enabled:
+            return {}
+
+        supported_methods = {"fp8"}
+
+        if quantization.method not in supported_methods:
+            raise ValueError(
+                f"Unsupported SGLang quantization method: {quantization.method}"
+            )
+
+        return {"quantization": quantization.method}

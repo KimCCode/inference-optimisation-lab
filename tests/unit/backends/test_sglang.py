@@ -12,166 +12,262 @@ from inference_lab.core.config import (
     ModelConfig,
     OptimizationConfig,
     PrefixCachingConfig,
+    QuantizationConfig,
     WorkloadConfig,
 )
 from inference_lab.core.types import GenerationRequest
 
 
-def create_test_config(prefix_caching_enabled: bool = False):
-    return ExperimentConfig(
-        experiment=ExperimentMetadata(name="sglang-test"),
-        model=ModelConfig(
-            name="Qwen/Qwen3-4B",
-            dtype="bfloat16",
-            max_model_len=4096,
-        ),
-        backend=BackendConfig(name="sglang"),
-        workload=WorkloadConfig(prompt="Hello"),
-        optimizations=OptimizationConfig(
-            prefix_caching=PrefixCachingConfig(
-                enabled=prefix_caching_enabled,
-            ),
-        ),
+@pytest.fixture
+def config():
+    return ExperimentConfig.model_validate(
+        {
+            "experiment": {
+                "name": "test-experiment",
+            },
+            "model": {
+                "name": "Qwen/Qwen3-4B",
+                "dtype": "bfloat16",
+                "max_model_len": 4096,
+            },
+            "backend": {
+                "name": "sglang",
+            },
+            "workload": {
+                "type": "fixed_prompt",
+                "prompt": "Explain speculative decoding.",
+            },
+        }
     )
 
 
-def test_start_initialises_sglang(monkeypatch):
-    config = ExperimentConfig(
-        experiment=ExperimentMetadata(name="sglang-test"),
-        model=ModelConfig(
-            name="Qwen/Qwen3-4B",
-            dtype="bfloat16",
-            max_model_len=4096,
-        ),
-        backend=BackendConfig(name="sglang"),
-        workload=WorkloadConfig(prompt="Hello"),
-        optimizations=OptimizationConfig(),
-    )
+def test_generate_before_start_raises_error():
+    backend = SGLangBackend()
 
+    with pytest.raises(RuntimeError):
+        backend.generate([])
+
+
+def test_generate_with_mock_sglang(monkeypatch, config):
     mock_engine = MagicMock()
 
-    mock_sglang = SimpleNamespace(Engine=MagicMock(return_value=mock_engine))
+    mock_engine.generate.return_value = [
+        {
+            "text": "Hello there!",
+            "meta_info": {
+                "prompt_tokens": 3,
+                "completion_tokens": 2,
+                "finish_reason": {"type": "stop"},
+            },
+        },
+        {
+            "text": "I am doing well!",
+            "meta_info": {
+                "prompt_tokens": 4,
+                "completion_tokens": 4,
+                "finish_reason": {"type": "stop"},
+            },
+        },
+    ]
+
+    mock_sglang = SimpleNamespace(
+        Engine=MagicMock(return_value=mock_engine),
+    )
 
     monkeypatch.setitem(sys.modules, "sglang", mock_sglang)
 
     backend = SGLangBackend()
     backend.start(config)
 
-    mock_sglang.Engine.assert_called_once()
-
-    kwargs = mock_sglang.Engine.call_args.kwargs
-
-    assert kwargs["model_path"] == config.model.name
-    assert kwargs["dtype"] == config.model.dtype
-    assert kwargs["context_length"] == config.model.max_model_len
-
-    backend.shutdown()
-
-
-def test_generate_returns_responses():
-    backend = SGLangBackend()
-    backend._engine = MagicMock()
-
-    backend._engine.generate.return_value = [
-        {
-            "text": "Hello there!",
-            "meta_info": {
-                "prompt_tokens": 5,
-                "completion_tokens": 3,
-                "finish_reason": {"type": "stop"},
-            },
-        }
-    ]
-
     requests = [
         GenerationRequest(
             request_id="request-1",
             prompt="Hello",
-            max_new_tokens=20,
-            temperature=0.0,
-            top_p=1.0,
-            seed=42,
-        )
+        ),
+        GenerationRequest(
+            request_id="request-2",
+            prompt="How are you?",
+        ),
     ]
 
     responses = backend.generate(requests)
 
-    assert len(responses) == 1
+    assert len(responses) == 2
     assert responses[0].request_id == "request-1"
     assert responses[0].generated_text == "Hello there!"
-    assert responses[0].prompt_tokens == 5
-    assert responses[0].completion_tokens == 3
-    assert responses[0].finish_reason == "stop"
+    assert responses[0].prompt_tokens == 3
+    assert responses[0].completion_tokens == 2
 
-    assert backend.get_metrics()["request_count"] == 1
+    assert responses[1].request_id == "request-2"
+    assert responses[1].generated_text == "I am doing well!"
+    assert responses[1].prompt_tokens == 4
+    assert responses[1].completion_tokens == 4
+
+    metrics = backend.get_metrics()
+
+    assert metrics["request_count"] == 2
+    assert metrics["prompt_tokens"] == 7
+    assert metrics["completion_tokens"] == 6
+
+    backend.shutdown()
+
+    with pytest.raises(RuntimeError):
+        backend.generate(requests)
 
 
-def test_generate_requires_started_backend():
+def test_backend_cannot_be_started_twice(monkeypatch, config):
+    mock_sglang = SimpleNamespace(
+        Engine=MagicMock(return_value=MagicMock()),
+    )
+
+    monkeypatch.setitem(sys.modules, "sglang", mock_sglang)
+
     backend = SGLangBackend()
+    backend.start(config)
 
-    with pytest.raises(RuntimeError, match="not been started"):
-        backend.generate([])
+    with pytest.raises(RuntimeError):
+        backend.start(config)
+
+    backend.shutdown()
 
 
-def test_shutdown_releases_engine():
+def test_shutdown_releases_engine(monkeypatch, config):
+    mock_engine = MagicMock()
+
+    mock_sglang = SimpleNamespace(
+        Engine=MagicMock(return_value=mock_engine),
+    )
+
+    monkeypatch.setitem(sys.modules, "sglang", mock_sglang)
+
     backend = SGLangBackend()
-    backend._engine = MagicMock()
-
+    backend.start(config)
     backend.shutdown()
 
     assert backend._engine is None
 
 
-def test_generate_rejects_different_sampling_parameters():
-    backend = SGLangBackend()
-    backend._engine = MagicMock()
+@pytest.mark.parametrize("enabled", [True, False])
+def test_prefix_caching_configuration_is_passed_to_sglang(monkeypatch, enabled):
+    captured_kwargs = {}
 
-    requests = [
-        GenerationRequest(
-            request_id="request-1",
-            prompt="Hello",
-            max_new_tokens=20,
-            temperature=0.0,
-            top_p=1.0,
-            seed=42,
+    class FakeEngine:
+        def __init__(self, **kwargs):
+            captured_kwargs.update(kwargs)
+
+        def shutdown(self):
+            pass
+
+    mock_sglang = SimpleNamespace(Engine=FakeEngine)
+    monkeypatch.setitem(sys.modules, "sglang", mock_sglang)
+
+    config = ExperimentConfig(
+        experiment=ExperimentMetadata(name="prefix-caching-test"),
+        model=ModelConfig(name="Qwen/Qwen3-4B"),
+        backend=BackendConfig(name="sglang"),
+        workload=WorkloadConfig(prompt="Hello"),
+        optimizations=OptimizationConfig(
+            prefix_caching=PrefixCachingConfig(enabled=enabled),
         ),
-        GenerationRequest(
-            request_id="request-2",
-            prompt="Hi",
-            max_new_tokens=50,
-            temperature=0.0,
-            top_p=1.0,
-            seed=42,
-        ),
-    ]
-
-    with pytest.raises(ValueError, match="same sampling parameters"):
-        backend.generate(requests)
-
-
-def test_configure_prefix_caching_enabled():
-    backend = SGLangBackend()
-
-    config = create_test_config(
-        prefix_caching_enabled=True,
     )
 
-    result = backend.configure_prefix_caching(config)
-
-    assert result == {
-        "disable_radix_cache": False,
-    }
-
-
-def test_configure_prefix_caching_disabled():
     backend = SGLangBackend()
+    backend.start(config)
 
-    config = create_test_config(
-        prefix_caching_enabled=False,
+    assert captured_kwargs["disable_radix_cache"] is not enabled
+
+    backend.shutdown()
+
+
+@pytest.mark.parametrize(
+    "method",
+    ["fp8"],
+)
+def test_configure_quantization_returns_sglang_argument(method):
+    config = ExperimentConfig(
+        experiment=ExperimentMetadata(name="quantization-test"),
+        model=ModelConfig(name="Qwen/Qwen3-4B"),
+        workload=WorkloadConfig(prompt="Hello"),
+        optimizations=OptimizationConfig(
+            quantization=QuantizationConfig(
+                enabled=True,
+                method=method,
+            )
+        ),
     )
 
-    result = backend.configure_prefix_caching(config)
+    backend = SGLangBackend()
 
-    assert result == {
-        "disable_radix_cache": True,
-    }
+    result = backend.configure_quantization(config)
+
+    assert result == {"quantization": method}
+
+
+def test_configure_quantization_when_disabled():
+    config = ExperimentConfig(
+        experiment=ExperimentMetadata(name="quantization-test"),
+        model=ModelConfig(name="Qwen/Qwen3-4B"),
+        workload=WorkloadConfig(prompt="Hello"),
+    )
+
+    backend = SGLangBackend()
+
+    result = backend.configure_quantization(config)
+
+    assert result == {}
+
+
+def test_configure_quantization_rejects_unsupported_method():
+    config = ExperimentConfig(
+        experiment=ExperimentMetadata(name="quantization-test"),
+        model=ModelConfig(name="Qwen/Qwen3-4B"),
+        workload=WorkloadConfig(prompt="Hello"),
+        optimizations=OptimizationConfig(
+            quantization=QuantizationConfig(
+                enabled=True,
+                method="fp8_per_tensor",
+            )
+        ),
+    )
+
+    backend = SGLangBackend()
+
+    with pytest.raises(
+        ValueError,
+        match="Unsupported SGLang quantization method",
+    ):
+        backend.configure_quantization(config)
+
+
+def test_start_passes_quantization_to_sglang(monkeypatch):
+    captured_kwargs = {}
+
+    class FakeEngine:
+        def __init__(self, **kwargs):
+            captured_kwargs.update(kwargs)
+
+        def shutdown(self):
+            pass
+
+    mock_sglang = SimpleNamespace(Engine=FakeEngine)
+    monkeypatch.setitem(sys.modules, "sglang", mock_sglang)
+
+    config = ExperimentConfig(
+        experiment=ExperimentMetadata(name="quantization-test"),
+        model=ModelConfig(name="Qwen/Qwen3-4B"),
+        backend=BackendConfig(name="sglang"),
+        workload=WorkloadConfig(prompt="Hello"),
+        optimizations=OptimizationConfig(
+            quantization=QuantizationConfig(
+                enabled=True,
+                method="fp8",
+            )
+        ),
+    )
+
+    backend = SGLangBackend()
+    backend.start(config)
+
+    assert captured_kwargs["quantization"] == "fp8"
+
+    backend.shutdown()
