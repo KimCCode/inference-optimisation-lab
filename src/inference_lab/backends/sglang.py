@@ -35,6 +35,7 @@ class SGLangBackend(InferenceBackend):
 
         engine_kwargs.update(self.configure_prefix_caching(config))
         engine_kwargs.update(self.configure_quantization(config))
+        engine_kwargs.update(self.configure_speculative_decoding(config))
 
         # Allow additional SGLang-specific engine settings.
         reserved_keys = set(engine_kwargs)
@@ -169,3 +170,37 @@ class SGLangBackend(InferenceBackend):
             )
 
         return {"quantization": quantization.method}
+
+    def configure_speculative_decoding(self, config):
+        speculative = config.optimizations.speculative_decoding
+
+        if not speculative.enabled:
+            return {}
+
+        if speculative.method == "draft_model":
+            return {
+                "speculative_algorithm": "STANDALONE",
+                "speculative_draft_model_path": speculative.draft_model,
+                "speculative_num_draft_tokens": (
+                    speculative.num_speculative_tokens
+                ),
+            }
+
+        if speculative.method == "ngram":
+            return {
+                "speculative_algorithm": "NGRAM",
+                "speculative_num_draft_tokens": (
+                    speculative.num_speculative_tokens
+                ),
+                "speculative_ngram_min_match_window_size": (
+                    speculative.prompt_lookup_min
+                ),
+                "speculative_ngram_max_match_window_size": (
+                    speculative.prompt_lookup_max
+                ),
+            }
+
+        raise ValueError(
+            f"Unsupported SGLang speculative decoding method: "
+            f"{speculative.method}"
+        )

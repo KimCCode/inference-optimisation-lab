@@ -14,6 +14,7 @@ from inference_lab.core.config import (
     PrefixCachingConfig,
     QuantizationConfig,
     WorkloadConfig,
+    SpeculativeDecodingConfig,
 )
 from inference_lab.core.types import GenerationRequest
 
@@ -271,3 +272,65 @@ def test_start_passes_quantization_to_sglang(monkeypatch):
     assert captured_kwargs["quantization"] == "fp8"
 
     backend.shutdown()
+
+
+def test_configure_speculative_decoding_when_disabled(config):
+    backend = SGLangBackend()
+
+    assert backend.configure_speculative_decoding(config) == {}
+
+
+def test_configure_speculative_decoding_draft_model(config):
+    config.optimizations.speculative_decoding = (
+        SpeculativeDecodingConfig(
+            enabled=True,
+            method="draft_model",
+            draft_model="Qwen/Qwen3-0.6B",
+            num_speculative_tokens=5,
+        )
+    )
+
+    backend = SGLangBackend()
+    result = backend.configure_speculative_decoding(config)
+
+    assert result == {
+        "speculative_algorithm": "STANDALONE",
+        "speculative_draft_model_path": "Qwen/Qwen3-0.6B",
+        "speculative_num_draft_tokens": 5,
+    }
+
+
+def test_configure_speculative_decoding_ngram(config):
+    config.optimizations.speculative_decoding = (
+        SpeculativeDecodingConfig(
+            enabled=True,
+            method="ngram",
+            num_speculative_tokens=5,
+            prompt_lookup_min=2,
+            prompt_lookup_max=5,
+        )
+    )
+
+    backend = SGLangBackend()
+    result = backend.configure_speculative_decoding(config)
+
+    assert result == {
+        "speculative_algorithm": "NGRAM",
+        "speculative_num_draft_tokens": 5,
+        "speculative_ngram_min_match_window_size": 2,
+        "speculative_ngram_max_match_window_size": 5,
+    }
+
+
+def test_configure_speculative_decoding_rejects_unsupported_method(config):
+    config.optimizations.speculative_decoding = (
+        SpeculativeDecodingConfig(
+            enabled=True,
+            method="unsupported",
+        )
+    )
+
+    backend = SGLangBackend()
+
+    with pytest.raises(ValueError, match="Unsupported SGLang"):
+        backend.configure_speculative_decoding(config)
