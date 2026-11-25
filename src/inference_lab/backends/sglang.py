@@ -33,6 +33,8 @@ class SGLangBackend(InferenceBackend):
             "tp_size": (config.optimizations.parallelism.tensor_parallel_size),
         }
 
+        engine_kwargs.update(self.configure_prefix_caching(config))
+
         # Allow additional SGLang-specific engine settings.
         reserved_keys = set(engine_kwargs)
         conflicting_keys = reserved_keys.intersection(config.backend.options)
@@ -146,3 +148,8 @@ class SGLangBackend(InferenceBackend):
 
         self._engine = None
         self._metrics = {}
+
+    def configure_prefix_caching(self, config):
+        prefix_caching = config.optimizations.prefix_caching
+
+        return {"disable_radix_cache": not prefix_caching.enabled}

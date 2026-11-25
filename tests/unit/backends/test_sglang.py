@@ -11,9 +11,28 @@ from inference_lab.core.config import (
     ExperimentMetadata,
     ModelConfig,
     OptimizationConfig,
+    PrefixCachingConfig,
     WorkloadConfig,
 )
 from inference_lab.core.types import GenerationRequest
+
+
+def create_test_config(prefix_caching_enabled: bool = False):
+    return ExperimentConfig(
+        experiment=ExperimentMetadata(name="sglang-test"),
+        model=ModelConfig(
+            name="Qwen/Qwen3-4B",
+            dtype="bfloat16",
+            max_model_len=4096,
+        ),
+        backend=BackendConfig(name="sglang"),
+        workload=WorkloadConfig(prompt="Hello"),
+        optimizations=OptimizationConfig(
+            prefix_caching=PrefixCachingConfig(
+                enabled=prefix_caching_enabled,
+            ),
+        ),
+    )
 
 
 def test_start_initialises_sglang(monkeypatch):
@@ -128,3 +147,31 @@ def test_generate_rejects_different_sampling_parameters():
 
     with pytest.raises(ValueError, match="same sampling parameters"):
         backend.generate(requests)
+
+
+def test_configure_prefix_caching_enabled():
+    backend = SGLangBackend()
+
+    config = create_test_config(
+        prefix_caching_enabled=True,
+    )
+
+    result = backend.configure_prefix_caching(config)
+
+    assert result == {
+        "disable_radix_cache": False,
+    }
+
+
+def test_configure_prefix_caching_disabled():
+    backend = SGLangBackend()
+
+    config = create_test_config(
+        prefix_caching_enabled=False,
+    )
+
+    result = backend.configure_prefix_caching(config)
+
+    assert result == {
+        "disable_radix_cache": True,
+    }
